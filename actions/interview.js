@@ -1,156 +1,168 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { Type } from "@google/genai";
+import { generateText, generateJSON } from "@/lib/gemini";
+import { retrieve } from "@/lib/rag/retrieve";
+import { redis, rateLimit } from "@/lib/redis";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+const QUIZ_TTL = 3600;
+const quizKey = (userId, quizId) => `quiz:${userId}:${quizId}`;
+const lockKey = (userId, quizId) => `lock:${userId}:${quizId}`;
 
-export async function generateQuiz() {
+async function currentUserRow() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
-
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-    select: {
-      industry: true,
-      skills: true,
-    },
-  });
-
+  const user = await db.user.findUnique({ where: { clerkUserId: userId } });
   if (!user) throw new Error("User not found");
+  return user;
+}
 
-  const prompt = `
-    Generate 10 technical interview questions for a ${
-      user.industry
-    } professional${
-    user.skills?.length ? ` with expertise in ${user.skills.join(", ")}` : ""
-  }.
-    
-    Each question should be multiple choice with 4 options.
-    
-    Return the response in this JSON format only, no additional text:
-    {
-      "questions": [
-        {
-          "question": "string",
-          "options": ["string", "string", "string", "string"],
-          "correctAnswer": "string",
-          "explanation": "string"
-        }
-      ]
-    }
-  `;
+const str = { type: Type.STRING };
+const quizSchema = {
+  type: Type.OBJECT,
+  properties: {
+    questions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          question: str,
+          options: { type: Type.ARRAY, items: str },
+          correctAnswer: str,
+          explanation: str,
+          sourceId: str,
+        },
+        required: ["question", "options", "correctAnswer", "explanation", "sourceId"],
+      },
+    },
+  },
+  required: ["questions"],
+};
+
+// Retrieve study notes that match the user's skills
+async function findSources(user) {
+  const topics = user.skills?.length
+    ? user.skills.slice(0, 5)
+    : ["JavaScript fundamentals", "data structures", "databases", "system design"];
+  const k = Math.ceil(12 / topics.length);
+  const results = await Promise.all(topics.map((t) => retrieve(`${t} interview concepts`, { k })));
+  return [...new Map(results.flat().map((c) => [c.id, c])).values()];
+}
+
+export async function generateQuiz() {
+  const user = await currentUserRow();
+  await rateLimit("quiz", user.id, 10);
 
   try {
-    const result = await model.generateContent(prompt);
-    const response = result.response;
-    const text = response.text();
-    const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
-    const quiz = JSON.parse(cleanedText);
+    const chunks = await findSources(user);
+    if (!chunks.length) throw new Error("Knowledge base is empty");
 
-    return quiz.questions;
+    const sources = chunks.map((c, i) => `[S${i + 1}] ${c.content}`).join("\n\n");
+    const prompt = `You are an interviewer for a ${user.industry} role.
+Write 10 multiple choice questions using ONLY the facts in the sources below.
+Rules:
+- Test understanding with small scenarios or code behaviour, not "what is the definition of".
+- Exactly 4 options, plausible and of similar length. correctAnswer must equal one option exactly.
+- explanation: 1-2 sentences saying why. Do not mention "the source".
+- sourceId: the id of the source used, such as "S3".
+- Spread the questions across different sources.
+
+SOURCES:
+${sources}`;
+
+    const { questions } = await generateJSON(prompt, quizSchema);
+
+    // Drop anything that is not grounded or not answerable
+    const valid = questions
+      .map((q) => {
+        const chunk = chunks[Number(String(q.sourceId).replace(/\D/g, "")) - 1];
+        return chunk && { ...q, source: chunk.content.split("\n")[0] };
+      })
+      .filter((q) => q && q.options?.length === 4 && q.options.includes(q.correctAnswer))
+      .slice(0, 10);
+
+    if (valid.length < 5) throw new Error("Too few valid questions");
+
+    const quizId = randomUUID();
+    await redis.set(quizKey(user.id, quizId), JSON.stringify(valid), "EX", QUIZ_TTL);
+
+    // Answers never leave the server
+    return {
+      quizId,
+      questions: valid.map(({ question, options, source }) => ({ question, options, source })),
+    };
   } catch (error) {
     console.error("Error generating quiz:", error);
     throw new Error("Failed to generate quiz questions");
   }
 }
 
-export async function saveQuizResult(questions, answers, score) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+// "Show Explanation": locks the answer first, so it cannot be changed after seeing it
+export async function checkAnswer(quizId, index, answer) {
+  const user = await currentUserRow();
+  const raw = await redis.get(quizKey(user.id, quizId));
+  const question = raw && JSON.parse(raw)[index];
+  if (!question) throw new Error("Quiz expired. Start a new one.");
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
+  const key = lockKey(user.id, quizId);
+  await redis.hsetnx(key, index, answer);
+  await redis.expire(key, QUIZ_TTL);
+  return { explanation: question.explanation, correctAnswer: question.correctAnswer };
+}
+
+export async function saveQuizResult(quizId, answers) {
+  const user = await currentUserRow();
+
+  // GETDEL: a quiz can be submitted only once
+  const raw = await redis.getdel(quizKey(user.id, quizId));
+  if (!raw) throw new Error("Quiz expired or already submitted");
+
+  const locked = await redis.hgetall(lockKey(user.id, quizId));
+  const questionResults = JSON.parse(raw).map((q, i) => {
+    const userAnswer = locked[i] ?? answers[i] ?? null;
+    return {
+      question: q.question,
+      answer: q.correctAnswer,
+      userAnswer,
+      isCorrect: q.correctAnswer === userAnswer,
+      explanation: q.explanation,
+      source: q.source,
+    };
   });
 
-  if (!user) throw new Error("User not found");
+  const wrong = questionResults.filter((q) => !q.isCorrect);
+  const score = ((questionResults.length - wrong.length) / questionResults.length) * 100;
 
-  const questionResults = questions.map((q, index) => ({
-    question: q.question,
-    answer: q.correctAnswer,
-    userAnswer: answers[index],
-    isCorrect: q.correctAnswer === answers[index],
-    explanation: q.explanation,
-  }));
-
-  // Get wrong answers
-  const wrongAnswers = questionResults.filter((q) => !q.isCorrect);
-
-  // Only generate improvement tips if there are wrong answers
   let improvementTip = null;
-  if (wrongAnswers.length > 0) {
-    const wrongQuestionsText = wrongAnswers
-      .map(
-        (q) =>
-          `Question: "${q.question}"\nCorrect Answer: "${q.answer}"\nUser Answer: "${q.userAnswer}"`
-      )
-      .join("\n\n");
-
-    const improvementPrompt = `
-      The user got the following ${user.industry} technical interview questions wrong:
-
-      ${wrongQuestionsText}
-
-      Based on these mistakes, provide a concise, specific improvement tip.
-      Focus on the knowledge gaps revealed by these wrong answers.
-      Keep the response under 2 sentences and make it encouraging.
-      Don't explicitly mention the mistakes, instead focus on what to learn/practice.
-    `;
-
+  if (wrong.length) {
+    const list = wrong.map((q) => `- ${q.question} (topic: ${q.source})`).join("\n");
     try {
-      const tipResult = await model.generateContent(improvementPrompt);
-
-      improvementTip = tipResult.response.text().trim();
-      console.log(improvementTip);
+      improvementTip = await generateText(
+        `A ${user.industry} candidate missed these interview questions:\n${list}\n
+Give one encouraging, specific study tip in under 2 sentences. Say what to practise.`
+      );
     } catch (error) {
       console.error("Error generating improvement tip:", error);
-      // Continue without improvement tip if generation fails
     }
   }
 
   try {
     const assessment = await db.assessment.create({
-      data: {
-        userId: user.id,
-        quizScore: score,
-        questions: questionResults,
-        category: "Technical",
-        improvementTip,
-      },
+      data: { userId: user.id, quizScore: score, questions: questionResults, category: "Technical", improvementTip },
     });
-
+    await redis.del(lockKey(user.id, quizId));
     return assessment;
   } catch (error) {
+    await redis.set(quizKey(user.id, quizId), raw, "EX", QUIZ_TTL); // allow a retry
     console.error("Error saving quiz result:", error);
     throw new Error("Failed to save quiz result");
   }
 }
 
 export async function getAssessments() {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
-
-  if (!user) throw new Error("User not found");
-
-  try {
-    const assessments = await db.assessment.findMany({
-      where: {
-        userId: user.id,
-      },
-      orderBy: {
-        createdAt: "asc",
-      },
-    });
-
-    return assessments;
-  } catch (error) {
-    console.error("Error fetching assessments:", error);
-    throw new Error("Failed to fetch assessments");
-  }
+  const user = await currentUserRow();
+  return db.assessment.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } });
 }

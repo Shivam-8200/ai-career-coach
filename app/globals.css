@@ -344,7 +344,7 @@ video {
   background: radial-gradient(
     circle at var(--gx, 50%) var(--gy, 50%),
     rgba(4,200,140,0.28) 0%,
-    rgba(80,200,255,0.14) 18%,
+    rgba(167, 10, 10, 0.14) 18%,
     rgba(0,0,0,0.08) 40%,
     transparent 70%
   );

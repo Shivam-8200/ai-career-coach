@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { generateQuiz, saveQuizResult } from "@/actions/interview";
+import { generateQuiz, checkAnswer, saveQuizResult } from "@/actions/interview";
 import QuizResult from "./quiz-result";
 import useFetch from "@/hooks/use-fetch";
 import { BarLoader } from "react-spinners";
@@ -21,12 +21,13 @@ import { motion, AnimatePresence } from "framer-motion";
 export default function Quiz() {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState([]);
-  const [showExplanation, setShowExplanation] = useState(false);
+  const [reveal, setReveal] = useState(null); // { explanation, correctAnswer } from the server
+  const [checking, setChecking] = useState(false);
 
   const {
     loading: generatingQuiz,
     fn: generateQuizFn,
-    data: quizData,
+    data: quiz,
   } = useFetch(generateQuiz);
 
   const {
@@ -35,6 +36,8 @@ export default function Quiz() {
     data: resultData,
     setData: setResultData,
   } = useFetch(saveQuizResult);
+
+  const quizData = quiz?.questions;
 
   useEffect(() => {
     if (quizData) setAnswers(new Array(quizData.length).fill(null));
@@ -49,34 +52,30 @@ export default function Quiz() {
   const handleNext = () => {
     if (currentQuestion < quizData.length - 1) {
       setCurrentQuestion(currentQuestion + 1);
-      setShowExplanation(false);
+      setReveal(null);
     } else {
       finishQuiz();
     }
   };
 
-  const calculateScore = () => {
-    let correct = 0;
-    answers.forEach((answer, i) => {
-      if (answer === quizData[i].correctAnswer) correct++;
-    });
-    return (correct / quizData.length) * 100;
-  };
-
-  const finishQuiz = async () => {
-    const score = calculateScore();
+  const showExplanation = async () => {
+    setChecking(true);
     try {
-      await saveQuizResultFn(quizData, answers, score);
-      toast.success("Quiz completed!");
+      setReveal(await checkAnswer(quiz.quizId, currentQuestion, answers[currentQuestion]));
     } catch (error) {
-      toast.error(error.message || "Failed to save quiz results");
+      toast.error(error.message || "Could not load the explanation");
+    } finally {
+      setChecking(false);
     }
   };
+
+  // The score is calculated on the server
+  const finishQuiz = () => saveQuizResultFn(quiz.quizId, answers);
 
   const startNewQuiz = () => {
     setCurrentQuestion(0);
     setAnswers([]);
-    setShowExplanation(false);
+    setReveal(null);
     generateQuizFn();
     setResultData(null);
   };
@@ -158,7 +157,8 @@ export default function Quiz() {
 
           <RadioGroup
             onValueChange={handleAnswer}
-            value={answers[currentQuestion]}
+            value={answers[currentQuestion] ?? ""}
+            disabled={!!reveal}
             className="space-y-3"
           >
             {question.options.map((option, i) => (
@@ -177,7 +177,7 @@ export default function Quiz() {
           </RadioGroup>
 
           <AnimatePresence>
-            {showExplanation && (
+            {reveal && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -186,19 +186,23 @@ export default function Quiz() {
               >
                 <p className="font-medium">💡 Explanation:</p>
                 <p className="text-muted-foreground mt-2">
-                  {question.explanation}
+                  {reveal.explanation}
                 </p>
+                <p className="text-sm mt-2">Correct answer: {reveal.correctAnswer}</p>
+                <span className="inline-block mt-2 rounded-full border px-3 py-1 text-xs text-muted-foreground">
+                  Source: {question.source}
+                </span>
               </motion.div>
             )}
           </AnimatePresence>
         </CardContent>
 
         <CardFooter className="flex justify-between mt-4">
-          {!showExplanation && (
+          {!reveal && (
             <Button
-              onClick={() => setShowExplanation(true)}
+              onClick={showExplanation}
               variant="outline"
-              disabled={!answers[currentQuestion]}
+              disabled={!answers[currentQuestion] || checking}
               className="backdrop-blur-md border-white/20"
             >
               Show Explanation

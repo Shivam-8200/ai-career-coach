@@ -1,0 +1,195 @@
+{
+  "date": "2026-12-22T22:43:00.482Z",
+  "questions": 60,
+  "chunks": 156,
+  "k": 5,
+  "modes": {
+    "vector": {
+      "hitAt5": 1,
+      "recallAt5": 1,
+      "mrr": 0.983,
+      "misses": []
+    },
+    "keyword": {
+      "hitAt5": 0.767,
+      "recallAt5": 0.758,
+      "mrr": 0.61,
+      "misses": [
+        {
+          "q": "I broke something in production. How do I talk about it in an interview?",
+          "expected": [
+            "behavioral-hr|Framing Technical Failures and Learnings"
+          ],
+          "got": [
+            "behavioral-hr|Prioritizing Tasks Under Pressure",
+            "prisma-orm|Database Migrations with Prisma Migrate",
+            "redis-caching|Cache Aside Pattern"
+          ]
+        },
+        {
+          "q": "Two of us disagreed on the approach. What should I say about how it was settled?",
+          "expected": [
+            "behavioral-hr|Navigating Conflict with Teammates"
+          ],
+          "got": [
+            "dsa-core|Dynamic Programming Fundamentals",
+            "dsa-core|Greedy Algorithms",
+            "dsa-core|Hash Maps and Collision Resolution"
+          ]
+        },
+        {
+          "q": "My senior harshly criticised my pull request. What is a good way to respond?",
+          "expected": [
+            "behavioral-hr|Receiving and Applying Constructive Feedback"
+          ],
+          "got": [
+            "nodejs-express|Express Middleware Architecture",
+            "nodejs-express|Introduction to Express and Routing",
+            "nodejs-express|Database Integration and Connection Pooling"
+          ]
+        },
+        {
+          "q": "How do I judge whether my solution will get too slow as input grows?",
+          "expected": [
+            "dsa-core|Time and Space Complexity Analysis"
+          ],
+          "got": [
+            "dsa-core|Dynamic Programming Fundamentals",
+            "rest-auth-security|Input Validation and Sanitization",
+            "react|React Fiber Architecture"
+          ]
+        },
+        {
+          "q": "Which structure should I use to always pull out the smallest item quickly?",
+          "expected": [
+            "dsa-core|Heaps and Priority Queues"
+          ],
+          "got": [
+            "nextjs|App Router vs Pages Router Architecture",
+            "dsa-core|Binary Trees and Tree Traversals",
+            "redis-caching|Redis Data Structures for Advanced Use Cases"
+          ]
+        },
+        {
+          "q": "One database server can no longer hold all my data. How do I spread it across machines?",
+          "expected": [
+            "mongodb|Sharding and Horizontal Scaling",
+            "system-design-basics|Database Replication and Sharding"
+          ],
+          "got": [
+            "nodejs-express|Database Integration and Connection Pooling",
+            "nextjs|Data Fetching in Server Components",
+            "redis-caching|Cache Aside Pattern"
+          ]
+        },
+        {
+          "q": "How can I redirect logged-out visitors before a page even starts rendering?",
+          "expected": [
+            "nextjs|Middleware Execution and Matching"
+          ],
+          "got": [
+            "nextjs|App Router vs Pages Router Architecture",
+            "nextjs|Client-side Navigation with Link and useRouter",
+            "react|Error Boundaries and Fallback UI"
+          ]
+        },
+        {
+          "q": "How do I change my database tables safely and keep a history of the changes?",
+          "expected": [
+            "prisma-orm|Database Migrations with Prisma Migrate"
+          ],
+          "got": [
+            "nodejs-express|Database Integration and Connection Pooling",
+            "sql-postgres|Partitioning Large Tables",
+            "sql-postgres|Foreign Keys and Referential Integrity"
+          ]
+        },
+        {
+          "q": "How should I load results page by page from the client library?",
+          "expected": [
+            "prisma-orm|Filtering, Sorting, and Pagination"
+          ],
+          "got": [
+            "nextjs|App Router vs Pages Router Architecture",
+            "nextjs|Server Components vs Client Components",
+            "nextjs|Client-side Navigation with Link and useRouter"
+          ]
+        },
+        {
+          "q": "If the in-memory store restarts, how can I avoid losing everything?",
+          "expected": [
+            "redis-caching|Redis Persistence Options"
+          ],
+          "got": [
+            "javascript-core|Garbage Collection and Memory Leaks",
+            "redis-caching|Redis as an In-Memory Data Store",
+            "dsa-core|Arrays and Dynamic Resizing"
+          ]
+        },
+        {
+          "q": "How do I make sure only one server runs a scheduled job at a time?",
+          "expected": [
+            "redis-caching|Distributed Locking with Redlock"
+          ],
+          "got": [
+            "docker-aws-basics|AWS Fargate Serverless Compute for Containers",
+            "nextjs|Server Actions and Form Handling",
+            "dsa-core|Time and Space Complexity Analysis"
+          ]
+        },
+        {
+          "q": "Another website can make my logged-in user submit a request without knowing. How to prevent it?",
+          "expected": [
+            "rest-auth-security|Cross-Site Request Forgery"
+          ],
+          "got": [
+            "nodejs-express|Express Middleware Architecture",
+            "nodejs-express|Authentication and Authorization Strategies",
+            "nextjs|Server Actions and Form Handling"
+          ]
+        },
+        {
+          "q": "How do I stop one user from hammering my API with too many calls?",
+          "expected": [
+            "rest-auth-security|Rate Limiting and Throttling",
+            "system-design-basics|Rate Limiting and Throttling"
+          ],
+          "got": [
+            "javascript-core|The Event Loop, Call Stack, and Task Queues",
+            "prisma-orm|Relations in Prisma ORM",
+            "nodejs-express|Authentication and Authorization Strategies"
+          ]
+        },
+        {
+          "q": "How do I serve images quickly to users on another continent?",
+          "expected": [
+            "system-design-basics|CDNs and Edge Computing"
+          ],
+          "got": [
+            "nextjs|Image Optimization with next/image",
+            "docker-aws-basics|Writing Efficient Dockerfiles with Multi-Stage Builds",
+            "nodejs-express|Authentication and Authorization Strategies"
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "hitAt5": 0.983,
+      "recallAt5": 0.975,
+      "mrr": 0.844,
+      "misses": [
+        {
+          "q": "How should I load results page by page from the client library?",
+          "expected": [
+            "prisma-orm|Filtering, Sorting, and Pagination"
+          ],
+          "got": [
+            "nextjs|Server Components vs Client Components",
+            "nextjs|App Router vs Pages Router Architecture",
+            "nextjs|Client-side Navigation with Link and useRouter"
+          ]
+        }
+      ]
+    }
+  }
+}

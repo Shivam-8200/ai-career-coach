@@ -1,5 +1,7 @@
 "use client";
 
+
+import { downloadResumePdf } from "@/lib/resumePdf";
 import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,8 +26,8 @@ import { useUser } from "@clerk/nextjs";
 import { entriesToMarkdown } from "@/app/lib/helper";
 import { resumeSchema } from "@/app/lib/schema";
 import ReactMarkdown from "react-markdown";
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
+//import html2canvas from "html2canvas";
+//import jsPDF from "jspdf";
 import rehypeRaw from "rehype-raw";
 
 export default function ResumeBuilder({ initialContent }) {
@@ -85,19 +87,17 @@ export default function ResumeBuilder({ initialContent }) {
   }, [saveResult, saveError, isSaving]);
 
   const getContactMarkdown = () => {
-    const { contactInfo } = formValues;
-    const parts = [];
-    if (contactInfo.email) parts.push(`📧 ${contactInfo.email}`);
-    if (contactInfo.mobile) parts.push(`📱 ${contactInfo.mobile}`);
-    if (contactInfo.linkedin)
-      parts.push(`💼 [LinkedIn](${contactInfo.linkedin})`);
-    if (contactInfo.twitter) parts.push(`🐦 [Twitter](${contactInfo.twitter})`);
+  const { contactInfo } = formValues;
+  const parts = [];
+  if (contactInfo.email) parts.push(contactInfo.email);
+  if (contactInfo.mobile) parts.push(contactInfo.mobile);
+  if (contactInfo.linkedin) parts.push(`[LinkedIn](${contactInfo.linkedin})`);
+  if (contactInfo.twitter) parts.push(`[Twitter](${contactInfo.twitter})`);
 
-    return parts.length > 0
-      ? `## <div align="center">${user.fullName}</div>
-        \n\n<div align="center">\n\n${parts.join(" | ")}\n\n</div>`
-      : "";
-  };
+  return parts.length > 0
+    ? `# <div align="center">${user.fullName}</div>\n\n<div align="center">\n\n${parts.join(" | ")}\n\n</div>`
+    : "";
+};
 
   const getCombinedContent = () => {
     const { summary, skills, experience, education, projects } = formValues;
@@ -116,102 +116,14 @@ export default function ResumeBuilder({ initialContent }) {
   const [isGenerating, setIsGenerating] = useState(false);
 
   // ---------- PDF generation (uses dynamic imports to avoid bundler/SSR issues) ----------
- const generatePDF = async () => {
-  setIsGenerating(true);
+const generatePDF = () => {
+  const root = document.getElementById("resume-pdf");
+  if (!root) return toast.error("Resume not found");
   try {
-    const sourceElement = document.getElementById("resume-pdf");
-    if (!sourceElement) {
-      console.error("Resume element not found!");
-      return;
-    }
-
-    // Clone resume safely into hidden iframe
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.left = "-9999px";
-    iframe.style.width = "210mm";
-    iframe.style.height = "297mm";
-    iframe.style.background = "white";
-    document.body.appendChild(iframe);
-
-    iframe.contentDocument.open();
-    iframe.contentDocument.write(`
-      <html>
-        <head>
-          <style>
-            body {
-              margin: 0;
-              background: white;
-              color: black;
-              font-family: Arial, sans-serif;
-            }
-            a {
-              color: #0645ad !important;
-              text-decoration: underline !important;
-              cursor: pointer !important;
-            }
-          </style>
-        </head>
-        <body></body>
-      </html>
-    `);
-    iframe.contentDocument.close();
-
-    // Inject the cloned resume content
-    const cloned = sourceElement.cloneNode(true);
-    iframe.contentDocument.body.appendChild(cloned);
-
-    await new Promise((resolve) => setTimeout(resolve, 400)); // ensure render
-
-    // Take screenshot
-    const canvas = await html2canvas(iframe.contentDocument.body, {
-      scale: 2,
-      backgroundColor: "#ffffff",
-      useCORS: true,
-    });
-
-    const imgData = canvas.toDataURL("image/png");
-    const pdf = new jsPDF("p", "mm", "a4");
-
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const imgHeight = (canvas.height * pageWidth) / canvas.width;
-    const pageHeight = pdf.internal.pageSize.getHeight();
-
-    let position = 0;
-    let heightLeft = imgHeight;
-
-    pdf.addImage(imgData, "PNG", 0, position, pageWidth, imgHeight);
-
-    while (heightLeft > pageHeight) {
-      heightLeft -= pageHeight;
-      position -= pageHeight;
-      pdf.addPage();
-      pdf.addImage(imgData, "PNG", 0, position, pageWidth, imgHeight);
-    }
-
-    // 🧩 Auto-detect & reapply hyperlinks dynamically
-    const links = iframe.contentDocument.querySelectorAll("a[href]");
-    links.forEach((a) => {
-      const rect = a.getBoundingClientRect();
-      const href = a.getAttribute("href");
-      if (!href || rect.width === 0 || rect.height === 0) return;
-
-      // Convert DOM → PDF coordinates
-      const pdfX = (rect.left * 210) / canvas.width;
-      const pdfY = (rect.top * 297) / canvas.height;
-      const pdfW = (rect.width * 210) / canvas.width;
-      const pdfH = (rect.height * 297) / canvas.height;
-
-      pdf.link(pdfX, pdfY, pdfW, pdfH, { url: href });
-    });
-
-    pdf.save("resume.pdf");
-    document.body.removeChild(iframe);
+    downloadResumePdf(root);
   } catch (err) {
-    console.error("PDF generation failed:", err);
+    console.error(err);
     toast.error("Failed to generate PDF");
-  } finally {
-    setIsGenerating(false);
   }
 };
 
