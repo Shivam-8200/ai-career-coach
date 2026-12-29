@@ -1,225 +1,297 @@
-# 🤖 AI Career Coach (Sensai)
+<div align="center">
 
-AI-powered career guidance platform built with  
-Next.js 15, Prisma, Clerk, ShadCN UI, Postgres (Neon), and Gemini 2.5 Flash API.
+# 🎯 AI Career Coach (Sensai)
+
+**Retrieval-grounded interview quizzes, AI resume builder, cover letters and industry insights**
+
+[![Build](https://github.com/Shivam-8200/ai-career-coach/actions/workflows/docker.yml/badge.svg)](https://github.com/Shivam-8200/ai-career-coach/actions/workflows/docker.yml)
+![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)
+![Postgres](https://img.shields.io/badge/Postgres-pgvector-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-cache-DC382D?logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-EC2-FF9900)
+
+### [🚀 Live Demo](https://ai-career-coach-nu-liard.vercel.app/)
+
+[Highlights](#-highlights) • [Architecture](#-architecture) • [Results](#-results) • [Run locally](#-run-locally) • [Deployment](#-deployment)
+
+</div>
 
 ---
 
-## 📌 Overview
+> [!TIP]
+> **In one line:** with Redis caching, p95 retrieval latency at 50 concurrent users fell from **4.32 s to 326 ms** (cache hits, k6).
 
-A modern platform that assists students with:
-- AI-generated quizzes  
-- Domain-based recommendations  
-- Performance dashboards  
-- AI resume & cover letter generation  
+## ✨ Highlights
 
----
+- **RAG quizzes:** questions are generated from retrieved study notes (pgvector), and each shows its source
+- **Server-side grading:** answers stay in Redis and are not sent to the browser before you lock or submit
+- **Reliability:** retry with backoff, a lighter Gemini model, then Groq as backup
+- **Performance:** Redis caching for retrieval, measured with k6
+- **Deployment:** Docker, GitHub Actions, GHCR, AWS EC2 with HTTPS (also on Vercel)
+
+## 🏗 Architecture
+
+```mermaid
+flowchart TB
+  U([👤 User browser])
+
+  subgraph CICD[🔁 CI/CD]
+    direction LR
+    DEV[💻 git push] --> GH[⚙️ GitHub Actions] --> REG[📦 GHCR image]
+  end
+
+  subgraph EC2[☁️ AWS EC2 - Docker Compose]
+    C[🔒 Caddy - HTTPS]
+    subgraph APP[▲ Next.js app]
+      direction LR
+      QZ[📝 Quiz + grading]
+      RS[📄 Resume + cover letter]
+      DB1[📈 Dashboard]
+    end
+    R[(⚡ Redis<br/>sessions, rate limit, cache)]
+  end
+
+  subgraph DATA[🗄️ Data]
+    PG[(Neon Postgres<br/>+ pgvector)]
+  end
+
+  subgraph AI[🤖 AI providers]
+    direction LR
+    G[Gemini<br/>main] -.if unavailable.-> Q[Groq<br/>backup]
+  end
+
+  CL[🔑 Clerk auth]
+
+  U -->|HTTPS| C --> APP
+  U -.sign in.-> CL
+  APP --> R
+  APP --> PG
+  APP --> G
+  REG -->|docker pull| EC2
+```
+
+The diagram shows the AWS setup. On Vercel, the app uses Upstash Redis and needs no Caddy.
+
+### User flow
+
+```mermaid
+flowchart TD
+  S([Start: open app]) --> L{Signed in?}
+  L -- No --> SI[Sign in / Sign up with Clerk] --> L
+  L -- Yes --> O{Profile complete?}
+  O -- No --> ON[Onboarding: industry, skills] --> D
+  O -- Yes --> D[Dashboard: industry insights]
+  D --> M{Choose a feature}
+  M -- Resume --> RE[Build or improve resume] --> SV[Save / download PDF]
+  M -- Cover letter --> CV[Enter job details] --> CG[AI writes letter] --> SV2[Save letter]
+  M -- Interview quiz --> Q1{Under 10 quizzes this hour?}
+  Q1 -- No --> E1[Show: limit reached]
+  Q1 -- Yes --> Q2{Search in cache?}
+  Q2 -- Yes --> Q4[Use cached notes]
+  Q2 -- No --> Q3[Search pgvector, save to cache]
+  Q3 --> G{AI generated quiz?}
+  Q4 --> G
+  G -- "No (Gemini and Groq fail)" --> E2[Show: AI is busy]
+  G -- Yes --> A[Answer questions] --> SU[Submit] --> SC[Server grades, saves score]
+  SV --> N{Do more?}
+  SV2 --> N
+  E1 --> N
+  E2 --> N
+  SC --> N
+  N -- Yes --> M
+  N -- No --> OUT[Sign out] --> END([End])
+```
+
+### Data flow diagrams
+
+Rectangles are external entities, rounded boxes are processes, cylinders are data stores and arrows are data flows.
 
 <details>
-<summary>🧩 <strong>Features</strong></summary>
+<summary><b> Account, dashboard and documents</b></summary>
 
-- AI-based quiz generation  
-- Correct answers with explanations  
-- Score-wise motivational messages  
-- Dashboard analytics (Recharts)  
-- AI resume builder (Markdown preview)  
-- AI cover letter generator  
-- Clerk authentication (JWT-based)  
-- Inngest background jobs  
-- ShadCN UI + Tailwind CSS  
-- Vercel deployment  
+```mermaid
+flowchart LR
+  U[User]
+  CL[Clerk]
+  IN[Inngest weekly job]
+  AI[Gemini / Groq]
+  P1(1.0 Authentication)
+  P2(2.0 Profile and dashboard)
+  P3(3.0 Resume and cover letter)
+  D1[(D1 Users)]
+  D2[(D2 Industry insights)]
+  D3[(D3 Resumes and letters)]
+
+  U -->|login| P1
+  P1 <-->|verify identity| CL
+  P1 -->|session| P2
+  U -->|industry, skills| P2
+  P2 <-->|profile| D1
+  D2 -->|insights| P2
+  IN <-->|prompt, insights| AI
+  IN -->|weekly update| D2
+  U -->|details| P3
+  P3 <-->|prompt, text| AI
+  P3 -->|save| D3
+```
 
 </details>
 
----
-
 <details>
-<summary>🏗 <strong>Tech Stack</strong></summary>
+<summary><b> Interview quiz</b></summary>
 
-**Frontend:** Next.js 15, React, Tailwind CSS, ShadCN UI  
-**Backend:** Node.js, Prisma ORM, Server Actions  
-**AI Engine:** Google Gemini 2.5 Flash  
-**Database:** Postgres (Neon)  
-**Authentication:** Clerk  
-**Background Tasks:** Inngest  
-**Deployment:** Vercel  
+```mermaid
+flowchart LR
+  U[User]
+  AI[Gemini / Groq]
+  P4(4.0 Generate quiz)
+  P5(5.0 Grade quiz)
+  D1[(D1 Users)]
+  D4[(D4 Notes and vectors)]
+  D5[(D5 Redis)]
+  D6[(D6 Assessments)]
+
+  U -->|start quiz| P4
+  D1 -->|skills| P4
+  D4 -->|matching notes| P4
+  P4 <-->|prompt, questions| AI
+  P4 -->|questions only| U
+  P4 -->|quiz, rate limit, cache| D5
+  U -->|answers| P5
+  D5 -->|correct answers| P5
+  P5 -->|score| D6
+  P5 -->|result| U
+```
 
 </details>
 
----
-<details>
-<summary>⚙️ <strong>Installation & Setup</strong></summary>
+## 📊 Results
 
-### 1️⃣ Clone repository
+### Retrieval quality
+60 questions over 156 note sections.
+
+| Search mode | Recall@5 | MRR |
+|---|---|---|
+| **Vector (used)** | **1.000** | **0.983** |
+| Keyword | 0.758 | 0.610 |
+| Hybrid (RRF) | 0.975 | 0.844 |
+
+Hybrid was expected to win, but measured worse here, so the app uses vector search.
+
+*Limits:* the notes are synthetic (AI-generated), the topics are clearly separate and the questions were written from section titles, so real-world scores would likely be lower.
+
+### Load test (retrieval only)
+k6, 30 s per run, from a laptop to AWS `t3.micro` (Mumbai), database in the US.
+
+| Users | Cache | p95 latency | Requests/sec | Errors |
+|---|---|---|---|---|
+| 10 | No | 1.06 s | 11.6 | 0% |
+| 10 | Yes | 113 ms | 91 | 0% |
+| 50 | No | 4.32 s | 11.8 | 0% |
+| 50 | Yes | 326 ms | 255 | 0% |
+
+*Limits:* this excludes LLM generation and embedding calls, and repeats 4 queries, so cached results are best-case cache hits.
+
+## 🧰 Tech stack
+
+| Area | Tools |
+|---|---|
+| App | Next.js 15, React, Tailwind CSS, shadcn/ui, Recharts |
+| Auth | Clerk |
+| Data | Neon Postgres, Prisma, pgvector, Redis |
+| AI | Gemini (generation and embeddings), Groq (backup) |
+| Jobs | Inngest |
+| DevOps | Docker, Docker Compose, GitHub Actions, GHCR, AWS EC2, Caddy, k6 |
+
+## 🧠 How the quiz works
+
+Questions come only from retrieved notes, and grading happens on the server. Each user is limited to 10 quizzes per hour.
+
+<details>
+<summary><b>▶ Click to see the full quiz flow</b></summary>
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant A as App
+  participant P as pgvector
+  participant M as LLM
+  participant R as Redis
+  U->>A: Start quiz
+  A->>R: Check rate limit
+  A->>P: Search notes by skills (cached)
+  A->>M: Write questions from these notes
+  A->>R: Store quiz with answers (1 hour)
+  A-->>U: Questions only
+  U->>A: Submit answers
+  A->>R: Read and delete quiz
+  A-->>U: Score and explanations
+```
+
+</details>
+
+## 💻 Run locally
+
+<details>
+<summary><b>▶ Click for setup steps</b></summary>
+
+```bash
 git clone https://github.com/Shivam-8200/ai-career-coach.git
-
-### 2️⃣ Install dependencies
+cd ai-career-coach
 npm install
-### 3️⃣ Create `.env`
-GEMINI_API_KEY=""
-DATABASE_URL=""
-CLERK_PUBLISHABLE_KEY=""
-CLERK_SECRET_KEY=""
-INNGEST_EVENT_KEY=""
-### 4️⃣ Apply Prisma schema
+```
+
+Create `.env`:
+
+```
+DATABASE_URL=
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+CLERK_SECRET_KEY=
+GEMINI_API_KEY=
+GROQ_API_KEY=
+REDIS_URL=redis://localhost:6379
+INNGEST_EVENT_KEY=
+LOAD_TEST_KEY=
+```
+
+```bash
+docker run -d -p 6379:6379 redis:7-alpine
 npx prisma migrate deploy
-### 5️⃣ Start development server
+node --env-file=.env scripts/ingest.js
 npm run dev
+```
+
+Or run the app and Redis together:
+
+```bash
+docker compose up --build
+```
 
 </details>
 
----
+## 🚢 Deployment
 
-<details>
-<summary>📦 <strong>Environment Variables</strong></summary>
+A push to `main` makes GitHub Actions build the image and publish it to GHCR. On the server:
 
-### 🔐 Authentication
-CLERK_PUBLISHABLE_KEY=""
-CLERK_SECRET_KEY=""
-### 🤖 Gemini AI
-GEMINI_API_KEY=""
-### 🗄 Database
-DATABASE_URL="postgresql://..."
-### ⚙ Inngest
-INNGEST_EVENT_KEY=""
+```bash
+docker compose pull && docker compose up -d
+```
 
+## 📜 Scripts
 
-</details>
+| File | Purpose |
+|---|---|
+| `scripts/ingest.js` | Embed the notes and store them |
+| `scripts/eval.js` | Measure Recall@5 and MRR |
+| `loadtest/rag.js` | k6 load test |
 
 ---
 
-<details>
-<summary>🧠 <strong>How AI Quiz Works</strong></summary>
+<div align="center">
 
-1. User selects a domain
+Built by [Shivam Prasad](https://github.com/Shivam-8200) • [LinkedIn](https://linkedin.com/in/shivam-prasad-8a3920269) • [Portfolio](https://shivam-og-port.vercel.app)
 
-2. Frontend sends domain → server action
+⭐ **Star the repo if you found it useful** • [Back to top](#-ai-career-coach-sensai)
 
-3. Server action calls Gemini API
-
-4. AI returns:
-
-    10 MCQs
-
-    Correct answers
-
-    Detailed explanations
-
-5. UI renders quiz
-
-6. Score & motivational message displayed
-
-7. Dashboard updates via Prisma
-
-   </details>
-
----
-
-<details>
-<summary>📊 <strong>Dashboard Analytics</strong></summary>
-
-**Built with:** Recharts + Prisma  
-
-Shows:
-- Quiz attempts  
-- Performance graphs  
-- Domain insights  
-
-Files:
-app/(main)/dashboard/page.jsx
-app/(main)/dashboard/_component/performance-chart.jsx
-
-</details>
-
----
-
-<details>
-<summary>📝 <strong>AI Resume Builder</strong></summary>
-
-Features:
-Live Markdown preview
-
-AI-enhanced rewriting
-
-Download-ready resume
-
-Files:
-actions/resume.js
-app/(main)/resume/_components/resume-builder.jsx
-
-</details>
-
----
-
-<details>
-<summary>✉️ <strong>AI Cover Letter Generator</strong></summary>
-
-Features:
-Enter job role & experience
-
-AI generates professional letter
-
-Editable & savable
-
-File:
-actions/cover-letter.js
-
-</details>
-
----
-
-<details>
-<summary>🔐 <strong>Authentication (Clerk)</strong></summary>
-
-Secure sign-in/sign-up
-
-JWT-based sessions
-
-Route protection via middleware.js
-
-Server-side authorization
-
-
-File:
-middleware.js
-
-</details>
-
----
-
-<details>
-<summary>🚀 <strong>Deployment (Vercel)</strong></summary>
-
-Hosted on Vercel
-
-GitHub → Vercel CI/CD
-
-Serverless API routes for AI
-
-Secure environment variables
-
-</details>
-
----
-
-<details>
-<summary>🧪 <strong>Testing</strong></summary>
-
-✔ Quiz generation tests
-✔ AI explanation accuracy
-✔ Authentication flow validation
-✔ Dashboard data consistency checks
-✔ Resume & cover-letter AI tests
-
-</details>
-
----
-## 📄 License  
-This project is open source under the MIT License.
-
----
-
-## ⭐ Support  
-If you find this project useful, please ⭐ star the repository!
-
-
+</div>
