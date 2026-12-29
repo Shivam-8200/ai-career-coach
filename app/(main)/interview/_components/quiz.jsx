@@ -1,7 +1,7 @@
 "use client";
-
-import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { useState, useEffect } from "react";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -37,11 +37,15 @@ export default function Quiz() {
     setData: setResultData,
   } = useFetch(saveQuizResult);
 
-  const quizData = quiz?.questions;
+   const quizData = quiz?.questions;
 
   useEffect(() => {
     if (quizData) setAnswers(new Array(quizData.length).fill(null));
   }, [quizData]);
+
+  useEffect(() => {
+    if (quiz?.error) toast.error(quiz.error);
+  }, [quiz]);
 
   const handleAnswer = (answer) => {
     const newAnswers = [...answers];

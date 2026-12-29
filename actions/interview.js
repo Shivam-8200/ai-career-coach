@@ -1,5 +1,6 @@
 "use server";
 
+import { cachedRetrieve } from "@/lib/rag/cache";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
@@ -48,13 +49,17 @@ async function findSources(user) {
     ? user.skills.slice(0, 5)
     : ["JavaScript fundamentals", "data structures", "databases", "system design"];
   const k = Math.ceil(12 / topics.length);
-  const results = await Promise.all(topics.map((t) => retrieve(`${t} interview concepts`, { k })));
+  const results = await Promise.all(topics.map((t) => cachedRetrieve(`${t} interview concepts`, { k })));
   return [...new Map(results.flat().map((c) => [c.id, c])).values()];
 }
 
 export async function generateQuiz() {
   const user = await currentUserRow();
-  await rateLimit("quiz", user.id, 10);
+    try {
+    await rateLimit("quiz", user.id, 10);
+  } catch {
+    return { error: "Quiz limit reached. Please try again later." };
+  }
 
   try {
     const chunks = await findSources(user);
@@ -96,7 +101,7 @@ ${sources}`;
     };
   } catch (error) {
     console.error("Error generating quiz:", error);
-    throw new Error("Failed to generate quiz questions");
+      return { error: "AI is busy right now. Please try again in a minute." };
   }
 }
 
