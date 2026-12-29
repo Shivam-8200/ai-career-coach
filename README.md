@@ -13,6 +13,8 @@
 
 ### [🚀 Live Demo](https://ai-career-coach-nu-liard.vercel.app/)
 
+**Also deployed on AWS EC2:** [3-110-165-83.sslip.io](https://3-110-165-83.sslip.io) *(temporary: runs on free-tier credits)*
+
 [Highlights](#-highlights) • [Architecture](#-architecture) • [Results](#-results) • [Run locally](#-run-locally) • [Deployment](#-deployment)
 
 </div>
