@@ -92,10 +92,10 @@ export default function LandingPage() {
         >
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto text-center">
             {[
-              { value: "50+", label: "Industries Covered" },
-              { value: "1000+", label: "Interview Questions" },
-              { value: "95%", label: "Success Rate" },
-              { value: "24/7", label: "AI Support" },
+              { value: "13", label: "Interview Topics" },
+              { value: "156", label: "Study Notes" },
+              { value: "10", label: "Questions per Quiz" },
+              { value: "4", label: "Career Tools" },
             ].map((stat, index) => (
               <div
                 key={index}
