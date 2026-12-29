@@ -24,9 +24,7 @@ const SectionHeader = ({ title, subtitle }) => (
     <h2 className="text-3xl font-bold mb-4 bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent">
       {title}
     </h2>
-    {subtitle && (
-      <p className="text-muted-foreground text-lg">{subtitle}</p>
-    )}
+    {subtitle && <p className="text-muted-foreground text-lg">{subtitle}</p>}
   </div>
 );
 
@@ -40,47 +38,45 @@ export default function LandingPage() {
       <HeroSection />
 
       {/* Features Section */}
-<section className="w-full py-20 bg-background relative z-10">
-  <div className="container mx-auto px-4 md:px-6">
-    <SectionHeader
-      title="Powerful Features For Your Career Growth"
-      subtitle="Empowering you with AI-driven tools, guidance, and opportunities."
-    />
+      <section className="w-full py-20 bg-background relative z-10">
+        <div className="container mx-auto px-4 md:px-6">
+          <SectionHeader
+            title="Powerful Features For Your Career Growth"
+            subtitle="Empowering you with AI-driven tools, guidance, and opportunities."
+          />
 
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
-      {features.map((feature, index) => (
-        <motion.div
-          key={index}
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: index * 0.1 }}
-          className="h-full"
-        >
-          <Card className="h-full flex flex-col justify-start border border-neutral-700 bg-background/30 transition-all duration-500 hover:scale-[1.03] hover:border-white/60 hover:shadow-[0_0_25px_5px_rgba(255,255,255,0.1)] cursor-pointer">
-            <CardContent className="pt-8 pb-8 flex flex-col items-center justify-between h-full text-center">
-              {/* Icon */}
-              <div className="flex items-center justify-center mb-4 h-12 w-12 text-primary">
-                {feature.icon}
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
+            {features.map((feature, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: index * 0.1 }}
+                className="h-full"
+              >
+                <Card className="h-full flex flex-col justify-start border border-neutral-700 bg-background/30 transition-all duration-500 hover:scale-[1.03] hover:border-white/60 hover:shadow-[0_0_25px_5px_rgba(255,255,255,0.1)] cursor-pointer">
+                  <CardContent className="pt-8 pb-8 flex flex-col items-center justify-between h-full text-center">
+                    {/* Icon */}
+                    <div className="flex items-center justify-center mb-4 h-12 w-12 text-primary">
+                      {feature.icon}
+                    </div>
 
-              {/* Title */}
-              <h3 className="text-xl font-semibold mb-2 min-h-[56px] flex items-center justify-center">
-                {feature.title}
-              </h3>
+                    {/* Title */}
+                    <h3 className="text-xl font-semibold mb-2 min-h-[56px] flex items-center justify-center">
+                      {feature.title}
+                    </h3>
 
-              {/* Description */}
-              <p className="text-muted-foreground text-sm leading-relaxed flex-grow flex items-start justify-center">
-                {feature.description}
-              </p>
-            </CardContent>
-          </Card>
-        </motion.div>
-      ))}
-    </div>
-  </div>
-</section>
-
-
+                    {/* Description */}
+                    <p className="text-muted-foreground text-sm leading-relaxed flex-grow flex items-start justify-center">
+                      {feature.description}
+                    </p>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Stats Section */}
       <section className="w-full py-20 bg-muted/50">
@@ -92,10 +88,10 @@ export default function LandingPage() {
         >
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto text-center">
             {[
-              { value: "13", label: "Interview Topics" },
-              { value: "156", label: "Study Notes" },
-              { value: "10", label: "Questions per Quiz" },
-              { value: "4", label: "Career Tools" },
+              { value: "50+", label: "Specializations" },
+              { value: "10/hr", label: "AI Quizzes" },
+              { value: "<0.4s", label: "Cached Search" },
+              { value: "24/7", label: "AI Support" },
             ].map((stat, index) => (
               <div
                 key={index}
