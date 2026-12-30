@@ -80,9 +80,10 @@ export function startLandingEffects(root) {
     if (!e.isIntersecting) return;
     o.unobserve(e.target);
     e.target.classList.add("in");
-    e.target.querySelectorAll("[data-t]").forEach(count);
   }), { threshold: 0.2 });
   $$(".r").forEach((el) => reveal.observe(el));
+const stats = root.querySelector(".stats"); const pop = new IntersectionObserver(([e]) => { if (e.intersectionRatio >= 0.5) { if (!stats.classList.contains("pop")) { stats.classList.add("pop"); stats.querySelectorAll("[data-t]").forEach(count); } } else if (!e.isIntersecting) stats.classList.remove("pop"); }, { threshold: [0, 0.5] }); pop.observe(stats); ac.signal.addEventListener("abort", () => pop.disconnect());
+const replay = new IntersectionObserver((es) => es.forEach((e) => { if (e.intersectionRatio >= 0.25) e.target.classList.add("in"); else if (!e.isIntersecting) e.target.classList.remove("in"); }), { threshold: [0, 0.25] }); $$(".how > .r, .end").forEach((el) => replay.observe(el)); ac.signal.addEventListener("abort", () => replay.disconnect());
 
   // liquid blob that follows the menu
   const nav = $(".links"), goo = nav.querySelector(".goo"), [main, ...drops] = goo.children;

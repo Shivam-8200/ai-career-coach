@@ -140,3 +140,19 @@ body:has(.lp) main{padding:0!important;margin:0!important}
 .lp .user{display:flex;align-items:center;gap:12px}
 .lp .copy h1,.lp .copy p,.lp .ghost{text-shadow:0 0 3px #000,0 0 6px #000,0 0 12px #000,0 0 24px rgba(0,0,0,.9)}
 .lp .pill > span.goo{position:absolute;inset:0}
+.lp .logo img{height:40px;width:auto;display:block}
+@media (prefers-reduced-motion:no-preference){
+.lp .how>.r,.lp .end.r{opacity:0;transform:translateY(70px) scale(.75);transition:opacity .6s ease,transform .7s cubic-bezier(.34,1.56,.64,1)}
+.lp .how>.r.in,.lp .end.r.in{opacity:1;transform:none}
+.lp .how>.r.in:nth-child(2){transition-delay:.18s}
+.lp .how>.r.in:nth-child(3){transition-delay:.36s}
+.lp .how>.r.in:nth-child(4){transition-delay:.54s}
+}
+@media (prefers-reduced-motion:no-preference){
+.lp .stats>div{opacity:0;transform:translateY(50px) scale(.6);transition:opacity .5s ease,transform .7s cubic-bezier(.34,1.56,.64,1)}
+.lp .stats.pop>div{opacity:1;transform:none}
+.lp .stats.pop>div:nth-child(2){transition-delay:.18s}
+.lp .stats.pop>div:nth-child(3){transition-delay:.36s}
+.lp .stats.pop>div:nth-child(4){transition-delay:.54s}
+}
+@media (prefers-reduced-motion:reduce){.lp .stats>div{opacity:1}}

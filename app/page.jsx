@@ -58,7 +58,7 @@ export default function LandingPage() {
       <div className="glow"><i /><i /></div>
 
       <nav>
-        <a className="logo" href="#">SensAI</a>
+        <a className="logo" href="#"><img src="/logo.png" alt="SensAI logo" /></a>
         <div className="links">
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
