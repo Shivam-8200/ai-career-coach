@@ -2,7 +2,7 @@
 
 # 🎯 AI Career Coach (Sensai)
 
-**Retrieval-grounded interview quizzes, AI resume builder, cover letters and industry insights**
+**Retrieval-grounded interview quizzes, career roadmaps, AI resume builder, cover letters and industry insights**
 
 [![Build](https://github.com/Shivam-8200/ai-career-coach/actions/workflows/docker.yml/badge.svg)](https://github.com/Shivam-8200/ai-career-coach/actions/workflows/docker.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)
@@ -15,7 +15,7 @@
 
 **Also deployed on AWS EC2:** [3-110-165-83.sslip.io](https://3-110-165-83.sslip.io) *(temporary: runs on free-tier credits)*
 
-[Highlights](#-highlights) • [Architecture](#-architecture) • [Results](#-results) • [Run locally](#-run-locally) • [Deployment](#-deployment)
+[Highlights](#-highlights) • [Features](#-features) • [Architecture](#-architecture) • [Results](#-results) • [Run locally](#-run-locally) • [Deployment](#-deployment)
 
 </div>
 
@@ -26,11 +26,25 @@
 
 ## ✨ Highlights
 
+- **Career roadmap:** from your profile or a target role, with a flow diagram, to-do list, focus timer and PDF download
+- **Resume and cover letters:** one-click PDF with selectable text; prompts tell the AI not to invent facts
 - **RAG quizzes:** questions are generated from retrieved study notes (pgvector), and each shows its source
 - **Server-side grading:** answers stay in Redis and are not sent to the browser before you lock or submit
 - **Reliability:** retry with backoff, a lighter Gemini model, then Groq as backup
 - **Performance:** Redis caching for retrieval, measured with k6
 - **Deployment:** Docker, GitHub Actions, GHCR, AWS EC2 with HTTPS (also on Vercel)
+
+## 🧭 Features
+
+| Feature | What you can do |
+|---|---|
+| Industry insights | Salary ranges, skills and trends for your industry (AI-generated estimates) |
+| Interview quiz | Take a quiz, see explanations and sources, track scores over time |
+| Career roadmap | Stages, suggested and optional skills, learning links, tasks, XP and PDF |
+| Resume builder | Fill a form, improve text with AI, save and download as PDF |
+| Cover letter | Paste a job description, get a letter from your profile and saved resume, download as PDF |
+
+Roadmaps and their ticks are saved in the browser, not in the database. AI output can be wrong, so check it before using it.
 
 ## 🏗 Architecture
 
@@ -50,6 +64,7 @@ flowchart TB
       QZ[📝 Quiz + grading]
       RS[📄 Resume + cover letter]
       DB1[📈 Dashboard]
+      RM[🗺️ Career roadmap]
     end
     R[(⚡ Redis<br/>sessions, rate limit, cache)]
   end
@@ -85,6 +100,7 @@ flowchart TD
   O -- No --> ON[Onboarding: industry, skills] --> D
   O -- Yes --> D[Dashboard: industry insights]
   D --> M{Choose a feature}
+  M -- Career roadmap --> RM1[Choose profile or target role] --> RM2[AI builds stages and tasks] --> RM3[Tick tasks / download PDF] --> N
   M -- Resume --> RE[Build or improve resume] --> SV[Save / download PDF]
   M -- Cover letter --> CV[Enter job details] --> CG[AI writes letter] --> SV2[Save letter]
   M -- Interview quiz --> Q1{Under 10 quizzes this hour?}
