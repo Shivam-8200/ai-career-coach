@@ -99,7 +99,7 @@ function LiquidTabs({ id, items, active, onSelect }) {
           key={label}
           onClick={() => onSelect(i)}
           aria-pressed={i === active}
-          className="relative z-10 px-3 py-1 rounded-full text-sm capitalize transition-colors"
+          className="relative z-10 cursor-pointer px-3 py-1 rounded-full text-sm capitalize transition-colors"
           style={{ color: i === active ? "#fff" : "#111" }}
         >
           {label}
