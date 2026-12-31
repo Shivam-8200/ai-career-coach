@@ -1,0 +1,27 @@
+.qz .field{width:100%;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:#111827;color:#fff;padding:13px 16px;font-size:14px;outline:none}
+.qz .field:focus{border-color:#8ea2ff;box-shadow:0 0 18px rgba(140,170,255,.4)}
+.qz .flow{display:flex;flex-direction:column;align-items:center}
+.qz .node{width:min(100%,420px);text-align:center;cursor:pointer;border-radius:22px;border:1px solid rgba(190,210,255,.35);background:#0b0d12;padding:14px 18px;box-shadow:0 0 20px rgba(140,170,255,.2);transition:translate .25s,box-shadow .25s}
+.qz .node:hover{box-shadow:0 0 30px rgba(140,170,255,.55)}
+.qz .node.done{border-color:#22c55e;box-shadow:0 0 22px rgba(34,197,94,.45)}
+.qz .wire{width:2px;height:34px;background:linear-gradient(#8ea2ff,#e2e8ff);box-shadow:0 0 10px #8ea2ff;position:relative}
+.qz .wire::after{content:"";position:absolute;left:-4px;bottom:0;width:10px;height:10px;border:solid #e2e8ff;border-width:0 2px 2px 0;rotate:45deg}
+.qz .todo{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:#111827;font-size:14px}
+.qz .todo input{width:17px;height:17px;margin-top:2px;accent-color:#22c55e;flex-shrink:0}
+.qz .todo.done span{text-decoration:line-through;color:#6b7280}
+.qz .stage{scroll-margin-top:90px}
+.qz .chip{font-size:12px;border-radius:999px;border:1px solid rgba(190,210,255,.35);padding:4px 12px}
+.qz .chip:hover{background:#fff;color:#000}
+/* quest layer */
+.qz .orb{width:120px;height:120px;margin:auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#0b0d12 58%,transparent 59%),conic-gradient(#8ea2ff calc(var(--v)*1%),#1f2937 0);box-shadow:0 0 30px rgba(140,170,255,.45);animation:breathe 3s ease-in-out infinite}
+.qz .quest{border-color:rgba(190,210,255,.5);box-shadow:0 0 26px rgba(140,170,255,.25)}
+@media(min-width:640px){.qz .node{translate:-90px 0}.qz .wire~.node:nth-of-type(even){translate:90px 0}.qz .node:hover{scale:1.04}}
+.qz .wire{width:4px;height:44px;border-radius:9px;background:linear-gradient(#8ea2ff 40%,#fff 50%,#8ea2ff 60%) 0 0/100% 200%;animation:flow 1.4s linear infinite}
+.qz .node.current{border-color:#fff;animation:breathe 1.6s ease-in-out infinite}
+.qz .node.current::after{content:"You are here";position:absolute;top:-10px;right:16px;font-size:11px;font-weight:700;background:#fff;color:#000;border-radius:99px;padding:2px 10px}
+.qz .node{position:relative}
+.qz details.stage summary{cursor:pointer}
+.qz details.stage[open]>*{animation:qz-in .4s ease backwards}
+@keyframes flow{to{background-position:0 -200%}}
+@keyframes breathe{50%{box-shadow:0 0 42px rgba(140,170,255,.75)}}
+@media(prefers-reduced-motion:reduce){.qz .orb,.qz .wire,.qz .node.current,.qz details.stage[open]>*{animation:none}}
