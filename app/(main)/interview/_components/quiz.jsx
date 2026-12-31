@@ -2,21 +2,12 @@
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
 import { generateQuiz, checkAnswer, saveQuizResult } from "@/actions/interview";
 import QuizResult from "./quiz-result";
 import useFetch from "@/hooks/use-fetch";
 import { BarLoader } from "react-spinners";
-import { motion, AnimatePresence } from "framer-motion";
+import ReaperLoader from "@/components/reaper-loader";
+import "../interview.css";
 
 export default function Quiz() {
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -84,149 +75,110 @@ export default function Quiz() {
     setResultData(null);
   };
 
+  const font = (
+    <link
+      rel="stylesheet"
+      precedence="default"
+      href="https://fonts.googleapis.com/css2?family=Doto:wght,ROND@100..900,100&display=swap"
+    />
+  );
+
   if (generatingQuiz)
     return (
-      <div className="flex justify-center items-center mt-10">
-        <BarLoader width="60%" color="#888" />
+      <div className="qz mx-2 text-center">
+        {font}
+        <p className="dot text-2xl">Building your quiz...</p>
+        <ReaperLoader />
       </div>
     );
 
   if (resultData)
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="mx-2"
-      >
+      <div className="qz mx-2">
+        {font}
         <QuizResult result={resultData} onStartNew={startNewQuiz} />
-      </motion.div>
+      </div>
     );
 
   if (!quizData)
     return (
-      <Card className="mx-2 backdrop-blur-lg bg-white/5 dark:bg-gray-900/40 shadow-2xl border border-white/10 transition-all duration-300">
-        <CardHeader>
-          <CardTitle className="text-2xl font-semibold text-center">
-            Ready to test your knowledge?
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="text-center">
-          <p className="text-muted-foreground mb-6">
-            This quiz contains 10 questions specific to your industry and
-            skills. Take your time and choose the best answer for each question.
-          </p>
-        </CardContent>
-        <CardFooter>
-          <Button
-            onClick={generateQuizFn}
-            className="w-full font-semibold text-lg"
-          >
-            Start Quiz
-          </Button>
-        </CardFooter>
-      </Card>
+      <div className="qz card in mx-2 text-center space-y-5">
+        {font}
+        <h2 className="dot text-3xl">Ready to test your knowledge?</h2>
+        <p className="text-gray-400">
+          This quiz contains 10 questions specific to your industry and skills.
+          Take your time and choose the best answer for each question.
+        </p>
+        <button className="btn w-full" onClick={generateQuizFn}>Start Quiz</button>
+      </div>
     );
 
   const question = quizData[currentQuestion];
+  const selected = answers[currentQuestion];
+  const optionClass = (option) => {
+    if (!reveal) return "opt";
+    if (option === reveal.correctAnswer) return "opt right";
+    return option === selected ? "opt wrong" : "opt";
+  };
 
   return (
-    <motion.div
-      key={currentQuestion}
-      initial={{ opacity: 0, y: 40 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-    >
-      <Card className="mx-2 backdrop-blur-xl bg-white/10 dark:bg-gray-800/40 border border-white/10 shadow-lg hover:shadow-2xl transition-all duration-300">
-        <CardHeader>
-          <CardTitle className="text-xl md:text-2xl font-semibold flex justify-between">
-            <span>
-              Question {currentQuestion + 1} of {quizData.length}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {Math.round(((currentQuestion + 1) / quizData.length) * 100)}%
-            </span>
-          </CardTitle>
-        </CardHeader>
+    <div key={currentQuestion} className="qz card in mx-2 space-y-5">
+      {font}
+      <div className="flex items-center justify-between">
+        <p className="dot text-2xl">Question {currentQuestion + 1} of {quizData.length}</p>
+        <span className="text-sm text-gray-400">
+          {Math.round(((currentQuestion + 1) / quizData.length) * 100)}%
+        </span>
+      </div>
+      <div className="bar">
+        <i style={{ width: `${((currentQuestion + 1) / quizData.length) * 100}%` }} />
+      </div>
+      <p className="text-lg font-medium leading-relaxed">{question.question}</p>
 
-        <CardContent className="space-y-6">
-          <motion.p
-            key={question.question}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-lg font-medium leading-relaxed"
-          >
-            {question.question}
-          </motion.p>
-
-          <RadioGroup
-            onValueChange={handleAnswer}
-            value={answers[currentQuestion] ?? ""}
+      <div className="space-y-3">
+        {question.options.map((option, i) => (
+          <button
+            key={i}
+            className={optionClass(option)}
+            aria-pressed={selected === option}
             disabled={!!reveal}
-            className="space-y-3"
+            onClick={() => handleAnswer(option)}
           >
-            {question.options.map((option, i) => (
-              <motion.div
-                key={i}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="flex items-center space-x-3 p-3 rounded-lg border border-white/10 hover:bg-white/10 transition"
-              >
-                <RadioGroupItem value={option} id={`option-${i}`} />
-                <Label htmlFor={`option-${i}`} className="cursor-pointer w-full">
-                  {option}
-                </Label>
-              </motion.div>
-            ))}
-          </RadioGroup>
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/10 text-xs">
+              {"ABCD"[i]}
+            </span>
+            {option}
+          </button>
+        ))}
+      </div>
 
-          <AnimatePresence>
-            {reveal && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="mt-4 p-4 bg-muted/20 border border-white/10 rounded-lg"
-              >
-                <p className="font-medium">💡 Explanation:</p>
-                <p className="text-muted-foreground mt-2">
-                  {reveal.explanation}
-                </p>
-                <p className="text-sm mt-2">Correct answer: {reveal.correctAnswer}</p>
-                <span className="inline-block mt-2 rounded-full border px-3 py-1 text-xs text-muted-foreground">
-                  Source: {question.source}
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </CardContent>
+      {reveal && (
+        <div className="in rounded-2xl border border-white/10 bg-gray-900 p-4">
+          <p className="font-medium">💡 Explanation</p>
+          <p className="text-gray-300 mt-2">{reveal.explanation}</p>
+          <p className="text-sm mt-2">Correct answer: {reveal.correctAnswer}</p>
+          <span className="inline-block mt-2 rounded-full border border-gray-700 px-3 py-1 text-xs text-gray-400">
+            Source: {question.source}
+          </span>
+        </div>
+      )}
 
-        <CardFooter className="flex justify-between mt-4">
-          {!reveal && (
-            <Button
-              onClick={showExplanation}
-              variant="outline"
-              disabled={!answers[currentQuestion] || checking}
-              className="backdrop-blur-md border-white/20"
-            >
-              Show Explanation
-            </Button>
+      <div className="flex justify-between gap-3">
+        {!reveal && (
+          <button className="btn ghost" onClick={showExplanation} disabled={!selected || checking}>
+            Show Explanation
+          </button>
+        )}
+        <button className="btn ml-auto" onClick={handleNext} disabled={!selected || savingResult}>
+          {savingResult ? (
+            <BarLoader width={100} height={3} color="#000" />
+          ) : currentQuestion < quizData.length - 1 ? (
+            "Next Question"
+          ) : (
+            "Finish Quiz"
           )}
-          <Button
-            onClick={handleNext}
-            disabled={!answers[currentQuestion] || savingResult}
-            className="ml-auto font-semibold"
-          >
-            {savingResult ? (
-              <BarLoader width={100} height={3} color="#fff" />
-            ) : currentQuestion < quizData.length - 1 ? (
-              "Next Question"
-            ) : (
-              "Finish Quiz"
-            )}
-          </Button>
-        </CardFooter>
-      </Card>
-    </motion.div>
+        </button>
+      </div>
+    </div>
   );
 }

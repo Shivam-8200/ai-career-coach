@@ -3,97 +3,66 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import QuizResult from "./quiz-result";
+import "../interview.css";
+
+const color = (score) => (score >= 70 ? "#22c55e" : score >= 50 ? "#eab308" : "#ef4444");
 
 export default function QuizList({ assessments }) {
   const router = useRouter();
   const [selectedQuiz, setSelectedQuiz] = useState(null);
 
+  // saved oldest first (the chart needs that), shown newest first
+  const history = (assessments || [])
+    .map((a, i) => ({ ...a, number: i + 1 }))
+    .reverse();
+
   return (
-    <>
-      <Card className="backdrop-blur-xl bg-white/5 border border-white/10 shadow-xl transition-all">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="gradient-title text-3xl md:text-4xl">
-                Recent Quizzes
-              </CardTitle>
-              <CardDescription>
-                Review your past quiz performance
-              </CardDescription>
+    <div className="card">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 className="dot text-3xl">Recent Quizzes</h2>
+          <p className="text-sm text-gray-400">Latest first. Click a quiz to review it.</p>
+        </div>
+        <button className="btn" onClick={() => router.push("/interview/mock")}>
+          Start New Quiz
+        </button>
+      </div>
+
+      {history.length === 0 && <p className="text-gray-400">No quizzes yet. Start your first one.</p>}
+
+      <div className="space-y-3">
+        {history.map((a, i) => (
+          <button
+            key={a.id}
+            className="row in"
+            style={{ animationDelay: `${Math.min(i, 8) * 70}ms` }}
+            onClick={() => setSelectedQuiz(a)}
+          >
+            <div className="dot text-2xl w-20 shrink-0" style={{ color: color(a.quizScore), WebkitTextFillColor: color(a.quizScore) }}>
+              {Math.round(a.quizScore)}%
             </div>
-            <Button
-              onClick={() => router.push("/interview/mock")}
-              className="bg-gradient-to-r from-indigo-500 to-purple-500 hover:opacity-90 transition-all"
-            >
-              Start New Quiz
-            </Button>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          <div className="space-y-4 animate-fadeIn">
-            {assessments?.map((assessment, i) => (
-              <Card
-                key={assessment.id}
-                className="cursor-pointer backdrop-blur-xl bg-white/5 border border-white/10 transition-all hover:scale-[1.02] hover:shadow-lg hover:shadow-indigo-500/10"
-                onClick={() => setSelectedQuiz(assessment)}
-              >
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle className="gradient-title text-2xl flex items-center gap-2">
-                      <span>Quiz {i + 1}</span>
-                    </CardTitle>
-                    <div className="text-xs text-muted-foreground">
-                      {format(new Date(assessment.createdAt), "MMM dd, yyyy • HH:mm")}
-                    </div>
-                  </div>
-                  <CardDescription className="flex justify-between items-center mt-1">
-                    <div className="text-base font-semibold text-indigo-400">
-                      Score: {assessment.quizScore.toFixed(1)}%
-                    </div>
-                  </CardDescription>
-                </CardHeader>
-
-                {assessment.improvementTip && (
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground italic">
-                      💡 {assessment.improvementTip}
-                    </p>
-                  </CardContent>
-                )}
-              </Card>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+            <div className="min-w-0">
+              <p className="font-semibold">
+                Quiz {a.number}
+                {i === 0 && <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-xs text-black">Latest</span>}
+              </p>
+              <p className="text-xs text-gray-400">{format(new Date(a.createdAt), "MMM dd, yyyy • HH:mm")}</p>
+              {a.improvementTip && <p className="mt-1 text-sm text-gray-300">💡 {a.improvementTip}</p>}
+            </div>
+          </button>
+        ))}
+      </div>
 
       <Dialog open={!!selectedQuiz} onOpenChange={() => setSelectedQuiz(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto backdrop-blur-2xl bg-white/10 border border-white/20 shadow-2xl animate-popUp">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl">
           <DialogHeader>
-            <DialogTitle></DialogTitle>
+            <DialogTitle className="sr-only">Quiz result</DialogTitle>
           </DialogHeader>
-          <QuizResult
-            result={selectedQuiz}
-            hideStartNew
-            onStartNew={() => router.push("/interview/mock")}
-          />
+          <QuizResult result={selectedQuiz} hideStartNew />
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
