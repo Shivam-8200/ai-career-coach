@@ -1,53 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { generateCoverLetter } from "@/actions/cover-letter";
 import useFetch from "@/hooks/use-fetch";
 import { coverLetterSchema } from "@/app/lib/schema";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import ReaperLoader from "@/components/reaper-loader";
+
+const FIELDS = [
+  { name: "companyName", label: "Company name", placeholder: "Enter company name" },
+  { name: "jobTitle", label: "Job title", placeholder: "Enter job title" },
+];
 
 export default function CoverLetterGenerator() {
   const router = useRouter();
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm({
+  const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(coverLetterSchema),
   });
+  const { loading: generating, fn: generateLetterFn, data: letter } = useFetch(generateCoverLetter);
 
-  const {
-    loading: generating,
-    fn: generateLetterFn,
-    data: generatedLetter,
-  } = useFetch(generateCoverLetter);
-
-  // Update content when letter is generated
   useEffect(() => {
-    if (generatedLetter) {
+    if (letter) {
       toast.success("Cover letter generated successfully!");
-      router.push(`/ai-cover-letter/${generatedLetter.id}`);
-      reset();
+      router.push(`/ai-cover-letter/${letter.id}`);
     }
-  }, [generatedLetter]);
+  }, [letter]);
 
   const onSubmit = async (data) => {
     try {
@@ -57,78 +38,53 @@ export default function CoverLetterGenerator() {
     }
   };
 
+  const error = (name) =>
+    errors[name] && <p className="text-sm text-red-500 mt-1">{errors[name].message}</p>;
+
+  // stays on screen until the letter page opens, so it is clear where the letter went
+  if (letter && !generating) {
+    return (
+      <div className="card in text-center" role="status">
+        <p className="dot text-2xl mb-2">Your cover letter is ready</p>
+        <p className="text-gray-400 mb-5">
+          Opening it now. It is also saved in My Cover Letters.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href={`/ai-cover-letter/${letter.id}`} className="btn">Open my letter</Link>
+          <Link href="/ai-cover-letter" className="btn ghost">See all cover letters</Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Job Details</CardTitle>
-          <CardDescription>
-            Provide information about the position you're applying for
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {/* Form fields remain the same */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="companyName">Company Name</Label>
-                <Input
-                  id="companyName"
-                  placeholder="Enter company name"
-                  {...register("companyName")}
-                />
-                {errors.companyName && (
-                  <p className="text-sm text-red-500">
-                    {errors.companyName.message}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="jobTitle">Job Title</Label>
-                <Input
-                  id="jobTitle"
-                  placeholder="Enter job title"
-                  {...register("jobTitle")}
-                />
-                {errors.jobTitle && (
-                  <p className="text-sm text-red-500">
-                    {errors.jobTitle.message}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="jobDescription">Job Description</Label>
-              <Textarea
-                id="jobDescription"
-                placeholder="Paste the job description here"
-                className="h-32"
-                {...register("jobDescription")}
-              />
-              {errors.jobDescription && (
-                <p className="text-sm text-red-500">
-                  {errors.jobDescription.message}
-                </p>
-              )}
-            </div>
-
-            <div className="flex justify-end">
-              <Button type="submit" disabled={generating}>
-                {generating ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  "Generate Cover Letter"
-                )}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      {generating && (
+        <div className="text-center mb-5">
+          <p className="dot text-2xl">Writing your letter...</p>
+          <ReaperLoader />
+        </div>
+      )}
+      {/* the form stays mounted while generating, so typed text is not lost on an error */}
+      <form onSubmit={handleSubmit(onSubmit)} className={`card in space-y-5 ${generating ? "hidden" : ""}`}>
+        <div className="grid gap-5 md:grid-cols-2">
+          {FIELDS.map(({ name, label, placeholder }) => (
+            <label key={name} className="block text-sm">
+              {label}
+              <input className="field mt-2" placeholder={placeholder} {...register(name)} />
+              {error(name)}
+            </label>
+          ))}
+        </div>
+        <label className="block text-sm">
+          Job description
+          <textarea className="field mt-2 h-40" placeholder="Paste the job description here" {...register("jobDescription")} />
+          {error("jobDescription")}
+        </label>
+        <div className="flex justify-end">
+          <button type="submit" className="btn" disabled={generating}>Generate Cover Letter</button>
+        </div>
+      </form>
+    </>
   );
 }

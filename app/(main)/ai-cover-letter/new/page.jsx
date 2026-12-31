@@ -1,29 +1,12 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import CoverLetterGenerator from "../_components/cover-letter-generator";
 
 export default function NewCoverLetterPage() {
   return (
-    <div className="container mx-auto py-6">
-      <div className="flex flex-col space-y-2">
-        <Link href="/ai-cover-letter">
-          <Button variant="link" className="gap-2 pl-0">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Cover Letters
-          </Button>
-        </Link>
-
-        <div className="pb-6">
-          <h1 className="text-6xl font-bold gradient-title">
-            Create Cover Letter
-          </h1>
-          <p className="text-muted-foreground">
-            Generate a tailored cover letter for your job application
-          </p>
-        </div>
-      </div>
-
+    <div className="container mx-auto max-w-3xl py-6">
+      <Link href="/ai-cover-letter" className="btn ghost">← Back to Cover Letters</Link>
+      <h1 className="text-4xl md:text-6xl font-bold mt-5 mb-2">Create Cover Letter</h1>
+      <p className="text-gray-400 mb-6">Tell us about the job and get a letter made for it.</p>
       <CoverLetterGenerator />
     </div>
   );

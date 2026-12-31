@@ -36,7 +36,7 @@
     "html2pdf.js": "^0.12.1",
     "inngest": "^3.54.2",
     "ioredis": "^6.2.0",
-    "jspdf": "^3.0.3",
+    "jspdf": "^3.0.4",
     "lucide-react": "^0.544.0",
     "marked": "^16.4.1",
     "next": "~15.5.9",
