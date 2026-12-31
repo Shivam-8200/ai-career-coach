@@ -4,18 +4,8 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, parse } from "date-fns";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { entrySchema } from "@/app/lib/schema";
-import { Sparkles, PlusCircle, X, Pencil, Save, Loader2 } from "lucide-react";
+import { Sparkles, X, Loader2 } from "lucide-react";
 import { improveWithAI } from "@/actions/resume";
 import { toast } from "sonner";
 import useFetch from "@/hooks/use-fetch";
@@ -100,173 +90,86 @@ export function EntryForm({ type, entries, onChange }) {
     });
   };
 
+  const error = (name) =>
+    errors[name] && <p className="text-sm text-red-500 mt-1">{errors[name].message}</p>;
+
   return (
     <div className="space-y-4">
-      <div className="space-y-4">
-        {entries.map((item, index) => (
-          <Card key={index}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                {item.title} @ {item.organization}
-              </CardTitle>
-              <Button
-                variant="outline"
-                size="icon"
-                type="button"
-                onClick={() => handleDelete(index)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {item.current
-                  ? `${item.startDate} - Present`
-                  : `${item.startDate} - ${item.endDate}`}
+      {entries.map((item, index) => (
+        <div key={index} className="card in">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-semibold">{item.title} @ {item.organization}</p>
+              <p className="text-xs text-gray-400">
+                {item.startDate} - {item.current ? "Present" : item.endDate}
               </p>
-              <p className="mt-2 text-sm whitespace-pre-wrap">
-                {item.description}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {isAdding && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Add {type}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Input
-                  placeholder="Title/Position"
-                  {...register("title")}
-                  error={errors.title}
-                />
-                {errors.title && (
-                  <p className="text-sm text-red-500">{errors.title.message}</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Input
-                  placeholder="Organization/Company"
-                  {...register("organization")}
-                  error={errors.organization}
-                />
-                {errors.organization && (
-                  <p className="text-sm text-red-500">
-                    {errors.organization.message}
-                  </p>
-                )}
-              </div>
             </div>
+            <button type="button" className="btn ghost" aria-label="Remove entry" onClick={() => handleDelete(index)}>
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <p className="mt-2 text-sm text-gray-300 whitespace-pre-wrap">{item.description}</p>
+        </div>
+      ))}
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Input
-                  type="month"
-                  {...register("startDate")}
-                  error={errors.startDate}
-                />
-                {errors.startDate && (
-                  <p className="text-sm text-red-500">
-                    {errors.startDate.message}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Input
-                  type="month"
-                  {...register("endDate")}
-                  disabled={current}
-                  error={errors.endDate}
-                />
-                {errors.endDate && (
-                  <p className="text-sm text-red-500">
-                    {errors.endDate.message}
-                  </p>
-                )}
-              </div>
+      {isAdding ? (
+        <div className="card in space-y-4">
+          <h4 className="dot text-xl">Add {type}</h4>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <input className="field" placeholder="Title/Position" {...register("title")} />
+              {error("title")}
             </div>
-
-            <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
-                id="current"
-                {...register("current")}
-                onChange={(e) => {
-                  setValue("current", e.target.checked);
-                  if (e.target.checked) {
-                    setValue("endDate", "");
-                  }
-                }}
-              />
-              <label htmlFor="current">Current {type}</label>
+            <div>
+              <input className="field" placeholder="Organization/Company" {...register("organization")} />
+              {error("organization")}
             </div>
-
-            <div className="space-y-2">
-              <Textarea
-                placeholder={`Description of your ${type.toLowerCase()}`}
-                className="h-32"
-                {...register("description")}
-                error={errors.description}
-              />
-              {errors.description && (
-                <p className="text-sm text-red-500">
-                  {errors.description.message}
-                </p>
-              )}
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleImproveDescription}
-              disabled={isImproving || !watch("description")}
-            >
-              {isImproving ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Improving...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  Improve with AI
-                </>
-              )}
-            </Button>
-          </CardContent>
-          <CardFooter className="flex justify-end space-x-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                reset();
-                setIsAdding(false);
+            <label className="text-sm">
+              Start month
+              <input className="field mt-1" type="month" {...register("startDate")} />
+              {error("startDate")}
+            </label>
+            <label className="text-sm">
+              End month
+              <input className="field mt-1" type="month" disabled={current} {...register("endDate")} />
+              {error("endDate")}
+            </label>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              {...register("current")}
+              onChange={(e) => {
+                setValue("current", e.target.checked);
+                if (e.target.checked) setValue("endDate", "");
               }}
-            >
-              Cancel
-            </Button>
-            <Button type="button" onClick={handleAdd}>
-              <PlusCircle className="h-4 w-4 mr-2" />
-              Add Entry
-            </Button>
-          </CardFooter>
-        </Card>
-      )}
-
-      {!isAdding && (
-        <Button
-          className="w-full"
-          variant="outline"
-          onClick={() => setIsAdding(true)}
-        >
-          <PlusCircle className="h-4 w-4 mr-2" />
-          Add {type}
-        </Button>
+            />
+            Current {type}
+          </label>
+          <div>
+            <textarea className="field h-32" placeholder={`Description of your ${type.toLowerCase()}`} {...register("description")} />
+            {error("description")}
+          </div>
+          <div className="flex flex-wrap justify-between gap-3">
+            <button type="button" className="btn ghost" onClick={handleImproveDescription} disabled={isImproving || !watch("description")}>
+              {isImproving ? (
+                <><Loader2 className="inline h-4 w-4 mr-2 animate-spin" />Improving...</>
+              ) : (
+                <><Sparkles className="inline h-4 w-4 mr-2" />Improve with AI</>
+              )}
+            </button>
+            <div className="flex gap-3">
+              <button type="button" className="btn ghost" onClick={() => { reset(); setIsAdding(false); }}>
+                Cancel
+              </button>
+              <button type="button" className="btn" onClick={handleAdd}>Add Entry</button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="btn ghost w-full" onClick={() => setIsAdding(true)}>
+          + Add {type}
+        </button>
       )}
     </div>
   );

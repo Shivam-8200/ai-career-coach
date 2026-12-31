@@ -1,0 +1,4 @@
+.qz .field{color-scheme:dark}
+.qz .field:disabled{opacity:.4}
+.qz .sheet .wmde-markdown [align="center"]{text-align:center}
+.qz .editor{border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}

@@ -1,37 +1,39 @@
 "use client";
 
-
-import { downloadResumePdf } from "@/lib/resumePdf";
 import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  AlertTriangle,
-  Download,
-  Edit,
-  Loader2,
-  Monitor,
-  Save,
-} from "lucide-react";
+import { AlertTriangle, Download, Edit, Loader2, Monitor, Save } from "lucide-react";
 import { toast } from "sonner";
 import MDEditor from "@uiw/react-md-editor";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import { saveResume } from "@/actions/resume";
-import { EntryForm } from "./entry-form";
-import useFetch from "@/hooks/use-fetch";
+import ReactMarkdown from "react-markdown";
+import rehypeRaw from "rehype-raw";
 import { useUser } from "@clerk/nextjs";
+import { saveResume } from "@/actions/resume";
+import useFetch from "@/hooks/use-fetch";
 import { entriesToMarkdown } from "@/app/lib/helper";
 import { resumeSchema } from "@/app/lib/schema";
-import ReactMarkdown from "react-markdown";
-//import html2canvas from "html2canvas";
-//import jsPDF from "jspdf";
-import rehypeRaw from "rehype-raw";
+import { downloadResumePdf } from "@/lib/resumePdf";
+import { EntryForm } from "./entry-form";
+
+const CONTACT = [
+  { name: "email", label: "Email", type: "email", placeholder: "your@email.com" },
+  { name: "mobile", label: "Mobile Number", type: "tel", placeholder: "+91 98765 43210" },
+  { name: "linkedin", label: "LinkedIn URL", type: "url", placeholder: "https://linkedin.com/in/your-profile" },
+  { name: "twitter", label: "Twitter/X Profile", type: "url", placeholder: "https://twitter.com/your-handle" },
+];
+const TEXTS = [
+  { name: "summary", label: "Professional Summary", placeholder: "Write a short professional summary..." },
+  { name: "skills", label: "Skills", placeholder: "List your key skills..." },
+];
+const ENTRIES = [
+  { name: "experience", label: "Work Experience", type: "Experience" },
+  { name: "education", label: "Education", type: "Education" },
+  { name: "projects", label: "Projects", type: "Project" },
+];
 
 export default function ResumeBuilder({ initialContent }) {
-  const [activeTab, setActiveTab] = useState("edit");
+  const [activeTab, setActiveTab] = useState(initialContent ? "preview" : "edit");
   const [previewContent, setPreviewContent] = useState(initialContent);
   const { user } = useUser();
   const [resumeMode, setResumeMode] = useState("preview");
@@ -64,10 +66,6 @@ export default function ResumeBuilder({ initialContent }) {
   // Watch form fields for preview updates
   const formValues = watch();
 
-  useEffect(() => {
-    if (initialContent) setActiveTab("preview");
-  }, [initialContent]);
-
   // Update preview content when form values change
   useEffect(() => {
     if (activeTab === "edit") {
@@ -95,7 +93,7 @@ export default function ResumeBuilder({ initialContent }) {
   if (contactInfo.twitter) parts.push(`[Twitter](${contactInfo.twitter})`);
 
   return parts.length > 0
-    ? `# <div align="center">${user.fullName}</div>\n\n<div align="center">\n\n${parts.join(" | ")}\n\n</div>`
+    ? `# <div align="center">${user?.fullName || ""}</div>\n\n<div align="center">\n\n${parts.join(" | ")}\n\n</div>`
     : "";
 };
 
@@ -113,377 +111,140 @@ export default function ResumeBuilder({ initialContent }) {
       .join("\n\n");
   };
 
-  const [isGenerating, setIsGenerating] = useState(false);
-
-  // ---------- PDF generation (uses dynamic imports to avoid bundler/SSR issues) ----------
-const generatePDF = () => {
-  const root = document.getElementById("resume-pdf");
-  if (!root) return toast.error("Resume not found");
-  try {
-    downloadResumePdf(root);
-  } catch (err) {
-    console.error(err);
-    toast.error("Failed to generate PDF");
-  }
-};
-
-
-  // ---------------------------------------------------------------------------------------
-
-  const onSubmit = async (data) => {
+  const generatePDF = () => {
+    const root = document.getElementById("resume-pdf");
+    if (!root?.textContent.trim()) return toast.error("Your resume is empty");
     try {
-      const formattedContent = previewContent
-        .replace(/\n/g, "\n")
-        .replace(/\n\s*\n/g, "\n\n")
-        .trim();
-
-      console.log(previewContent, formattedContent);
-      await saveResumeFn(previewContent);
-    } catch (error) {
-      console.error("Save error:", error);
+      const name = (user?.fullName || "My").replace(/[^\w]+/g, "-");
+      downloadResumePdf(root, `${name}-Resume.pdf`);
+      toast.success("PDF downloaded");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to generate PDF");
     }
   };
 
+  const save = async () => {
+    if (!previewContent?.trim()) return toast.error("Your resume is empty");
+    await saveResumeFn(previewContent);
+  };
+
+  // text edited on the preview tab is saved as it is; the form is checked first
+  const onSave =
+    activeTab === "preview"
+      ? save
+      : handleSubmit(save, () => toast.error("Please fill the required fields in the form"));
+
+  const error = (message) => message && <p className="text-sm text-red-500 mt-1">{message}</p>;
+
   return (
-    <div data-color-mode="light" className="space-y-4">
-      <div className="flex flex-col md:flex-row justify-between items-center gap-2">
-        <h1 className="font-bold gradient-title text-5xl md:text-6xl">
-          Resume Builder
-        </h1>
-        <div className="space-x-2">
-          <Button
-            variant="destructive"
-            onClick={handleSubmit(onSubmit)}
-            disabled={isSaving}
-          >
-            {isSaving ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="h-4 w-4" />
-                Save
-              </>
-            )}
-          </Button>
-          <Button onClick={generatePDF} disabled={isGenerating}>
-            {isGenerating ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Generating PDF...
-              </>
-            ) : (
-              <>
-                <Download className="h-4 w-4" />
-                Download PDF
-              </>
-            )}
-          </Button>
+    <div className="container mx-auto max-w-4xl space-y-5">
+      <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+        <h1 className="text-4xl md:text-6xl font-bold">Resume Builder</h1>
+        <div className="flex gap-3">
+          <button type="button" className="btn ghost" onClick={onSave} disabled={isSaving}>
+            {isSaving ? <Loader2 className="inline h-4 w-4 mr-2 animate-spin" /> : <Save className="inline h-4 w-4 mr-2" />}
+            {isSaving ? "Saving..." : "Save"}
+          </button>
+          <button type="button" className="btn" onClick={generatePDF}>
+            <Download className="inline h-4 w-4 mr-2" />
+            Download PDF
+          </button>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="edit">Form</TabsTrigger>
-          <TabsTrigger value="preview">Markdown</TabsTrigger>
-        </TabsList>
+      <div className="flex gap-2">
+        {[["edit", "Form"], ["preview", "Resume"]].map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={activeTab === value} className={`btn ${activeTab === value ? "" : "ghost"}`} onClick={() => setActiveTab(value)}>
+            {label}
+          </button>
+        ))}
+      </div>
 
-        <TabsContent value="edit">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-            {/* Contact Information */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Contact Information</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 border rounded-lg bg-muted/50">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Email</label>
-                  <Input
-                    {...register("contactInfo.email")}
-                    type="email"
-                    placeholder="your@email.com"
-                    error={errors.contactInfo?.email}
-                  />
-                  {errors.contactInfo?.email && (
-                    <p className="text-sm text-red-500">
-                      {errors.contactInfo.email.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Mobile Number</label>
-                  <Input
-                    {...register("contactInfo.mobile")}
-                    type="tel"
-                    placeholder="+1 234 567 8900"
-                  />
-                  {errors.contactInfo?.mobile && (
-                    <p className="text-sm text-red-500">
-                      {errors.contactInfo.mobile.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">LinkedIn URL</label>
-                  <Input
-                    {...register("contactInfo.linkedin")}
-                    type="url"
-                    placeholder="https://linkedin.com/in/your-profile"
-                  />
-                  {errors.contactInfo?.linkedin && (
-                    <p className="text-sm text-red-500">
-                      {errors.contactInfo.linkedin.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">
-                    Twitter/X Profile
-                  </label>
-                  <Input
-                    {...register("contactInfo.twitter")}
-                    type="url"
-                    placeholder="https://twitter.com/your-handle"
-                  />
-                  {errors.contactInfo?.twitter && (
-                    <p className="text-sm text-red-500">
-                      {errors.contactInfo.twitter.message}
-                    </p>
-                  )}
-                </div>
+      {activeTab === "edit" ? (
+        // a div, not a form: the entry form's reset() would clear every box inside a parent form
+        <div className="space-y-6">
+          <section className="card in">
+            <h3 className="dot text-2xl mb-4">Contact Information</h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              {CONTACT.map(({ name, label, ...input }) => (
+                <label key={name} className="block text-sm">
+                  {label}
+                  <input className="field mt-1" {...input} {...register(`contactInfo.${name}`)} />
+                  {error(errors.contactInfo?.[name]?.message)}
+                </label>
+              ))}
+            </div>
+          </section>
+
+          {TEXTS.map(({ name, label, placeholder }) => (
+            <section key={name} className="card in">
+              <h3 className="dot text-2xl mb-4">{label}</h3>
+              <textarea className="field h-32" placeholder={placeholder} {...register(name)} />
+              {error(errors[name]?.message)}
+            </section>
+          ))}
+
+          {ENTRIES.map(({ name, label, type }) => (
+            <section key={name} className="space-y-3">
+              <h3 className="dot text-2xl">{label}</h3>
+              <Controller
+                name={name}
+                control={control}
+                render={({ field }) => (
+                  <EntryForm type={type} entries={field.value} onChange={field.onChange} />
+                )}
+              />
+              {error(errors[name]?.message)}
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <button type="button" className="btn ghost" onClick={() => setResumeMode(resumeMode === "preview" ? "edit" : "preview")}>
+            {resumeMode === "preview" ? (
+              <><Edit className="inline h-4 w-4 mr-2" />Edit Text</>
+            ) : (
+              <><Monitor className="inline h-4 w-4 mr-2" />Show Preview</>
+            )}
+          </button>
+
+          {resumeMode === "preview" ? (
+            <div className="sheet in" data-color-mode="light">
+              <MDEditor.Markdown source={previewContent || "Fill in the form to see your resume here."} />
+            </div>
+          ) : (
+            <>
+              <div className="flex p-3 gap-2 items-center border border-yellow-600 text-yellow-500 rounded-2xl text-sm">
+                <AlertTriangle className="h-5 w-5 shrink-0" />
+                If you change the form after this, your text edits here will be lost.
               </div>
-            </div>
-
-            {/* Summary */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Professional Summary</h3>
-              <Controller
-                name="summary"
-                control={control}
-                render={({ field }) => (
-                  <Textarea
-                    {...field}
-                    className="h-32"
-                    placeholder="Write a compelling professional summary..."
-                    error={errors.summary}
-                  />
-                )}
-              />
-              {errors.summary && (
-                <p className="text-sm text-red-500">{errors.summary.message}</p>
-              )}
-            </div>
-
-            {/* Skills */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Skills</h3>
-              <Controller
-                name="skills"
-                control={control}
-                render={({ field }) => (
-                  <Textarea
-                    {...field}
-                    className="h-32"
-                    placeholder="List your key skills..."
-                    error={errors.skills}
-                  />
-                )}
-              />
-              {errors.skills && (
-                <p className="text-sm text-red-500">{errors.skills.message}</p>
-              )}
-            </div>
-
-            {/* Experience */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Work Experience</h3>
-              <Controller
-                name="experience"
-                control={control}
-                render={({ field }) => (
-                  <EntryForm
-                    type="Experience"
-                    entries={field.value}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-              {errors.experience && (
-                <p className="text-sm text-red-500">
-                  {errors.experience.message}
-                </p>
-              )}
-            </div>
-
-            {/* Education */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Education</h3>
-              <Controller
-                name="education"
-                control={control}
-                render={({ field }) => (
-                  <EntryForm
-                    type="Education"
-                    entries={field.value}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-              {errors.education && (
-                <p className="text-sm text-red-500">
-                  {errors.education.message}
-                </p>
-              )}
-            </div>
-
-            {/* Projects */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Projects</h3>
-              <Controller
-                name="projects"
-                control={control}
-                render={({ field }) => (
-                  <EntryForm
-                    type="Project"
-                    entries={field.value}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-              {errors.projects && (
-                <p className="text-sm text-red-500">
-                  {errors.projects.message}
-                </p>
-              )}
-            </div>
-          </form>
-        </TabsContent>
-
-        <TabsContent value="preview">
-          {activeTab === "preview" && (
-            <Button
-              variant="link"
-              type="button"
-              className="mb-2"
-              onClick={() =>
-                setResumeMode(resumeMode === "preview" ? "edit" : "preview")
-              }
-            >
-              {resumeMode === "preview" ? (
-                <>
-                  <Edit className="h-4 w-4" />
-                  Edit Resume
-                </>
-              ) : (
-                <>
-                  <Monitor className="h-4 w-4" />
-                  Show Preview
-                </>
-              )}
-            </Button>
+              <div className="editor" data-color-mode="dark">
+                <MDEditor value={previewContent} onChange={setPreviewContent} height={700} preview="edit" />
+              </div>
+            </>
           )}
+        </div>
+      )}
 
-          {activeTab === "preview" && resumeMode !== "preview" && (
-            <div className="flex p-3 gap-2 items-center border-2 border-yellow-600 text-yellow-600 rounded mb-2">
-              <AlertTriangle className="h-5 w-5" />
-              <span className="text-sm">
-                You will lose editied markdown if you update the form data.
-              </span>
-            </div>
-          )}
-          <div className="border rounded-lg">
-            <MDEditor
-              value={previewContent}
-              onChange={setPreviewContent}
-              height={800}
-              preview={resumeMode}
-            />
-          </div>
-
-          {/* HIDDEN PDF RENDER: Fully rendered markdown + clickable links */}
-<div className="hidden">
-  <div
-    id="resume-pdf"
-    className="pdf-wrapper"
-    style={{
-      width: "210mm",
-      padding: "15mm",
-      backgroundColor: "#ffffff",
-      color: "#000000",
-      boxSizing: "border-box",
-      fontFamily: "Inter, Arial, sans-serif",
-      lineHeight: 1.5,
-    }}
-  >
-    {/* Inline CSS override for lab() issue */}
-    <style
-      dangerouslySetInnerHTML={{
-        __html: `
-          .pdf-wrapper, .pdf-wrapper * {
-            color: #000 !important;
-            background-color: #fff !important;
-            -webkit-text-fill-color: #000 !important;
-            border-color: #ddd !important;
-          }
-          .pdf-wrapper a {
-            color: #0645ad !important;
-            text-decoration: underline !important;
-            cursor: pointer !important;
-          }
-          .pdf-wrapper a:hover {
-            color: #0b0080 !important;
-          }
-          .pdf-wrapper h1, .pdf-wrapper h2, .pdf-wrapper h3, .pdf-wrapper h4 {
-            margin-top: 12px;
-            margin-bottom: 6px;
-          }
-          .pdf-wrapper p {
-            margin: 4px 0;
-          }
-          .pdf-wrapper div[align="center"] {
-            text-align: center;
-            font-weight: bold;
-            font-size: 20px;
-          }
-        `,
-      }}
-    />
-
-    <ReactMarkdown
-  rehypePlugins={[rehypeRaw]} // ✅ proper import way
- // enables safe inline HTML rendering
-      components={{
-        a: ({ href, children }) => {
-          let link = href;
-          // Auto-detect emails and phone numbers
-          if (href?.includes("@") && !href.startsWith("mailto:")) {
-            link = `mailto:${href}`;
-          } else if (/^[0-9+\-()\s]+$/.test(href)) {
-            link = `tel:${href.replace(/\s+/g, "")}`;
-          }
-          return (
-            <a
-              href={link}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                color: "#0645ad",
-                textDecoration: "underline",
-              }}
-            >
-              {children}
-            </a>
-          );
-        },
-      }}
-    >
-      {previewContent || ""}
-    </ReactMarkdown>
-  </div>
-</div>
-
-        </TabsContent>
-      </Tabs>
+      {/* hidden copy that the PDF is built from; kept outside the tabs so download works on both */}
+      <div className="hidden">
+        <div id="resume-pdf">
+          <ReactMarkdown
+            rehypePlugins={[rehypeRaw]}
+            components={{
+              a: ({ href, children }) => {
+                let link = href;
+                if (href?.includes("@") && !href.startsWith("mailto:")) link = `mailto:${href}`;
+                else if (/^[0-9+\-()\s]+$/.test(href)) link = `tel:${href.replace(/\s+/g, "")}`;
+                return <a href={link}>{children}</a>;
+              },
+            }}
+          >
+            {previewContent || ""}
+          </ReactMarkdown>
+        </div>
+      </div>
     </div>
   );
 }
