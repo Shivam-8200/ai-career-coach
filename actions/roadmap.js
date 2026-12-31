@@ -3,6 +3,7 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { generateText } from "@/lib/gemini";
+import { rateLimit } from "@/lib/redis";
 
 async function currentUser() {
   const { userId } = await auth();
@@ -26,6 +27,12 @@ export async function generateRoadmap({ targetRole, extraSkills } = {}) {
   const role = String(targetRole || "").trim().slice(0, 80);
   const extra = String(extraSkills || "").trim().slice(0, 150);
   if (!role && !user.industry) throw new Error("Please complete your profile or type a target role");
+
+  try {
+    await rateLimit("roadmap", user.id, 5);
+  } catch {
+    return { error: "Roadmap limit reached. Please try again later." };
+  }
 
   const prompt = `
     Create a practical career learning roadmap.

@@ -3,6 +3,7 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { generateText } from "@/lib/gemini";
+import { rateLimit } from "@/lib/redis";
 
 export async function generateCoverLetter(data) {
   const { userId } = await auth();
@@ -13,6 +14,12 @@ export async function generateCoverLetter(data) {
   });
 
   if (!user) throw new Error("User not found");
+
+  try {
+    await rateLimit("cover", user.id, 10);
+  } catch {
+    return { error: "Cover letter limit reached. Please try again later." };
+  }
 
   // the saved resume holds real achievements, so the AI does not need to invent any
   const resume = await db.resume

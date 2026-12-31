@@ -24,7 +24,8 @@ export default function CoverLetterGenerator() {
   const { loading: generating, fn: generateLetterFn, data: letter } = useFetch(generateCoverLetter);
 
   useEffect(() => {
-    if (letter) {
+    if (letter?.error) toast.error(letter.error);
+    else if (letter) {
       toast.success("Cover letter generated successfully!");
       router.push(`/ai-cover-letter/${letter.id}`);
     }
@@ -42,7 +43,7 @@ export default function CoverLetterGenerator() {
     errors[name] && <p className="text-sm text-red-500 mt-1">{errors[name].message}</p>;
 
   // stays on screen until the letter page opens, so it is clear where the letter went
-  if (letter && !generating) {
+  if (letter && !letter.error && !generating) {
     return (
       <div className="card in text-center" role="status">
         <p className="dot text-2xl mb-2">Your cover letter is ready</p>

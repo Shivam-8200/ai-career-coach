@@ -34,7 +34,8 @@ export default function Roadmap({ profile }) {
   };
 
   useEffect(() => {
-    if (data) {
+    if (data?.error) toast.error(data.error);
+    else if (data) {
       keep({ roadmap: data, done: {} });
       toast.success("Your roadmap is ready");
     }

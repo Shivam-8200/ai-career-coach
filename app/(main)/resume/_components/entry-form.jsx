@@ -67,7 +67,9 @@ export function EntryForm({ type, entries, onChange }) {
 
   // Add this effect to handle the improvement result
   useEffect(() => {
-    if (improvedContent && !isImproving) {
+    if (improvedContent?.error) {
+      toast.error(improvedContent.error);
+    } else if (improvedContent && !isImproving) {
       setValue("description", improvedContent);
       toast.success("Description improved successfully!");
     }

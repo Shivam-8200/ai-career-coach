@@ -3,6 +3,7 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { generateText } from "@/lib/gemini";
+import { rateLimit } from "@/lib/redis";
 import { revalidatePath } from "next/cache";
 
 export async function saveResume(content) {
@@ -66,6 +67,12 @@ export async function improveWithAI({ current, type }) {
   });
 
   if (!user) throw new Error("User not found");
+
+  try {
+    await rateLimit("improve", user.id, 20);
+  } catch {
+    return { error: "AI improve limit reached. Please try again later." };
+  }
 
   const prompt = `
     You are an expert resume writer. Rewrite this ${type} description for a ${user.industry} professional.
