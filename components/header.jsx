@@ -7,6 +7,7 @@ import {
   ChevronDown,
   StarsIcon,
   Map,
+  UserRound,
 } from "lucide-react";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import {
@@ -78,6 +79,12 @@ const Header =async() => {
                 <Link href="/roadmap" className="flex items-center gap-2">
                   <Map className="h-4 w-4" />
                   Career Roadmap
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/onboarding?edit=1" className="flex items-center gap-2">
+                  <UserRound className="h-4 w-4" />
+                  Edit Profile
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuContent>

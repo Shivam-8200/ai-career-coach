@@ -1,0 +1,8 @@
+.qz .field{width:100%;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:#111827;color:#fff;padding:13px 16px;font-size:14px;outline:none}
+.qz .field:focus{border-color:#8ea2ff;box-shadow:0 0 18px rgba(140,170,255,.4)}
+.qz .tile,.qz .pill-pick{cursor:pointer;border:1px solid rgba(255,255,255,.14);background:#111827;color:#fff;transition:translate .2s,border-color .2s,box-shadow .2s}
+.qz .tile{border-radius:18px;padding:14px 12px;text-align:left;font-size:13px;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.qz .pill-pick{border-radius:999px;padding:8px 16px;font-size:13px}
+.qz .tile:hover,.qz .pill-pick:hover{translate:0 -2px;border-color:#8ea2ff}
+.qz .tile[aria-pressed="true"],.qz .pill-pick[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff;box-shadow:0 0 22px rgba(140,170,255,.75)}
+.qz .tag{border-radius:999px;border:1px solid rgba(190,210,255,.35);padding:3px 12px;font-size:12px}

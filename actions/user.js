@@ -3,15 +3,25 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-//import { generateAIInsights } from "./dashboard";
 import { generateAIInsights } from "@/lib/ai/insights";
+import { checkUser } from "@/lib/checkUser";
+import { rateLimit } from "@/lib/redis";
 
 export async function updateUser(data) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const user = await db.user.findUnique({ where: { clerkUserId: userId } });
+  const user = await checkUser();
   if (!user) throw new Error("User not found");
+
+  // editing to a new industry calls the AI, so limit it (first onboarding is not limited)
+  if (user.industry && user.industry !== data.industry) {
+    try {
+      await rateLimit("profile", user.id, 5);
+    } catch {
+      return { error: "Profile change limit reached. Please try again later." };
+    }
+  }
 
   try {
     // Slow AI call happens OUTSIDE the transaction
@@ -55,27 +65,9 @@ export async function getUserOnboardingStatus() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
-
+  // creates the user first if this is their very first visit
+  const user = await checkUser();
   if (!user) throw new Error("User not found");
 
-  try {
-    const user = await db.user.findUnique({
-      where: {
-        clerkUserId: userId,
-      },
-      select: {
-        industry: true,
-      },
-    });
-
-    return {
-      isOnboarded: !!user?.industry,
-    };
-  } catch (error) {
-    console.error("Error checking onboarding status:", error);
-    throw new Error("Failed to check onboarding status");
-  }
+  return { isOnboarded: !!user.industry };
 }
